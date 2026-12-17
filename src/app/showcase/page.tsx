@@ -58,6 +58,12 @@ export default function ShowcasePage() {
         </header>
 
         <ShowcaseGrid groups={groups} />
+
+        <section aria-label="Personal golf tool">
+          <a className={styles.backLink} href="/golf">
+            Open Fairway · Golf scorecard and trip planner ↗
+          </a>
+        </section>
       </div>
     </main>
   )
