@@ -1,177 +1,768 @@
 'use strict';
-const main=document.querySelector('main'), key='fairway.v1';
-const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const money=c=>'R'+(c/100).toFixed(2);
-const venues=['Huddle Park','Golf Village Gilloolys','Glendower Golf Club'];
-const games=['Mashie · 9 holes','Golf · 9 holes','Golf · 18 holes','Driving range','Putting practice','Chipping practice'];
-let db={rounds:[],prices:{},plan:{venue:venues[0],game:0,n:4,weekend:false,riders:0,cart:'',names:[]}};
-function warning(){document.querySelector('footer').textContent='Storage unavailable. Changes may be lost on reload.'}
-try{db=JSON.parse(localStorage.getItem(key))||db}catch{warning()}
-function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{warning()}}
-const p=db.plan;
-let round,screen,setup;
-const btn=(a,t,c='')=>`<button class="${c}" data-a="${a}">${t}</button>`;
-const item=(a,t,s)=>btn(a,`<div>${esc(t)}<small>${esc(s)}</small></div>`,'item row');
-function show(html,move=true){
- main.innerHTML=html;
- if(move){window.scrollTo(0,0);main.focus({preventScroll:true});main.animate?.([{opacity:.7},{opacity:1}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:150})}
+const main = document.querySelector('main'),
+  key = 'fairway.v1';
+const esc = (s) =>
+  String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+const money = (c) => 'R' + (c / 100).toFixed(2);
+const venues = ['Huddle Park', 'Golf Village Gilloolys', 'Glendower Golf Club'];
+const games = [
+  'Mashie · 9 holes',
+  'Golf · 9 holes',
+  'Golf · 18 holes',
+  'Driving range',
+  'Putting practice',
+  'Chipping practice',
+];
+let db = {
+  rounds: [],
+  prices: {},
+  plan: { venue: venues[0], game: 0, n: 4, weekend: false, riders: 0, cart: '', names: [] },
+};
+let storageOK = true;
+function warning() {
+  storageOK = false;
+  document.querySelector('footer').textContent = 'Storage unavailable. Changes may be lost on reload.';
 }
-const hero=`<svg viewBox="0 0 680 320" preserveAspectRatio="none" aria-hidden="true">
-<circle cx="572" cy="102" r="53" fill="#cddfba"/>
-<path fill="#29614c" d="M0 255 Q180 145 324 193T680 116V320H0"/>
-<path fill="#477d61" d="M0 241 Q140 281 351 183T680 169V320H0"/>
-<path fill="#759d74" d="M0 302 Q240 180 416 219T680 187V320H0"/>
-<path fill="#a7c092" d="M60 320Q315 267 440 268T680 238V320"/>
-<ellipse cx="558" cy="265" rx="104" ry="17" fill="#cddfba"/>
-<ellipse cx="562" cy="265" rx="10" ry="3" fill="#123e32"/>
-<path stroke="#123e32" stroke-width="3" d="M562 265V80"/><path fill="#123e32" d="M562 80l47 14-47 17"/>
-<path fill="#214f40" d="M0 251Q210 322 448 302T680 281V320H0"/>
-</svg>`;
-function home(){
- screen='home';
- const active=db.rounds.findIndex(r=>!r.done);
- show(`<section class="hero">${hero}<span class="eyebrow">Golf journal</span><h1>${active<0?'Ready to<br>tee off?':'Back on<br>course.'}</h1>
- ${active<0?btn('new','New game　→'):btn('open:'+active,'Resume hole '+(db.rounds[active].i+1))}</section>
- ${active>=0?item('new','New game','Keep your current round'):''}
- ${item('plan','Plan a game','Venue prices and shared cart costs')}
- <h2>Scorecards</h2>${db.rounds.map((r,i)=>item('open:'+i,r.venue,[r.date,games[r.game],r.done?'Finished':'Hole '+(r.i+1)].join(' · '))).join('')||'<small>Your first round will appear here.</small>'}`);
+try {
+  db = JSON.parse(localStorage.getItem(key)) || db;
+} catch {
+  warning();
 }
-function field(d,plan){
- const places=[...new Set([...venues,...db.rounds.map(r=>r.venue),p.venue])];
- return `<label>Venue<input id="venue" list="places" maxlength="80" value="${esc(d.venue)}" placeholder="Select or type a course"></label>
- <datalist id="places">${places.map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>
- <label>Game<select id="game">${games.slice(0,plan?6:3).map((g,i)=>`<option value="${i}" ${i===d.game?'selected':''}>${g}</option>`).join('')}</select></label>`;
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify(db));
+  } catch {
+    warning();
+  }
 }
-const step=(id,n,label)=>`<div class="row step"><button aria-label="Decrease ${esc(label)}" data-a="${id}:-1">−</button><b>${n}</b><button aria-label="Increase ${esc(label)}" data-a="${id}:1">+</button></div>`;
-const back=btn('home','← Home','link');
-const clamp=(n,max,min=0)=>Math.max(min,Math.min(n,max));
-function prepare(move=true){
- screen='setup';
- show(back+'<h1>New game</h1>'+field(setup,false)+`<div class="row">Players ${step('count',setup.n,'players')}</div>
- ${Array.from({length:setup.n},(_,i)=>`<label>Player ${i+1}<input id="name${i}" maxlength="30" value="${esc(setup.names[i]||'')}" placeholder="Player ${i+1}"></label>`).join('')}`+btn('start','Start round →','primary'),move);
+const p = db.plan;
+let round, screen, setup;
+const btn = (a, t, c = '') => `<button class="${c}" data-a="${a}">${t}</button>`;
+const item = (a, t, s) => btn(a, `<div>${esc(t)}<small>${esc(s)}</small></div>`, 'item row');
+function show(html, move = true) {
+  byId('announcement').textContent = '';
+  const focus = document.activeElement?.dataset.a;
+  main.innerHTML = html;
+  if (move) {
+    window.scrollTo(0, 0);
+    main.focus({ preventScroll: true });
+  } else if (focus) main.querySelector('[data-a="' + focus + '"]')?.focus({ preventScroll: true });
 }
-const priceKey=()=>JSON.stringify([p.venue.trim().toLowerCase(),p.game,p.weekend]);
-function rate(){
- const place=p.venue.trim().toLowerCase();
- if(place==='huddle park')return [[p.weekend?60:50,null,null,30,0,0][p.game],p.game>=4?'Player reported · confirm access':'<a href="https://huddlepark.com/golf.html" target="_blank" rel="noopener">Huddle Park rates ↗</a> · checked 17 Dec 2026. Confirm before booking.'+(p.game===3?' Per bucket.':'')];
- if(place===venues[1].toLowerCase()&&p.game===3)return [250,'Day access · player reported, confirm before booking'];
- return [null,'Enter a quote from the venue.'];
+const hero = `<svg class="course" viewBox="0 0 720 350" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs>
+ <linearGradient id="dusk" x2=".95" y2=".35"><stop stop-color="#10392e"/><stop offset=".56" stop-color="#1b493b"/><stop offset="1" stop-color="#90aa8a"/></linearGradient>
+ <pattern id="mow" width="43" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><rect width="18" height="18" fill="#fff" opacity=".11"/></pattern>
+ <path id="pine" d="M0 0L-10 35H-6L-15 58H-3V66H3V58H15L6 35H10Z"/>
+ <path id="lane" d="M134 350C146 292 322 303 414 276S483 233 587 220L639 227C545 252 674 286 451 350Z"/>
+</defs>
+<rect width="720" height="350" fill="url(#dusk)"/>
+<g class="hills">
+ <circle cx="625" cy="110" r="52" fill="#e5e9ca"/>
+ <path fill="#587f69" d="M200 216Q360 174 405 184C507 196 544 103 624 148Q672 159 744 99V350H200Z"/>
+ <path fill="#37604e" d="M0 210Q158 185 304 222C508 268 597 149 742 155V350H0Z"/>
+ <path fill="#224e3d" d="M0 245Q302 186 462 217T735 176V350H0Z"/>
+</g>
+<g class="turf">
+ <path fill="#528360" d="M0 268C229 307 394 184 600 208L738 211V350H0Z"/>
+ <use href="#lane" fill="#9ebc86"/><use href="#lane" fill="url(#mow)"/>
+ <path fill="#e3dfc0" d="M470 259c-53 20-98 7-56 1s31-14 58-13 9 8-2 12M565 273c34-21 120-21 89-9s-54 3-82 15Z"/>
+ <ellipse cx="625" cy="226" rx="93" ry="19" fill="#c2d59a"/>
+ <ellipse cx="625" cy="226" rx="64" ry="12" fill="#adc887"/>
+ <path d="M628 226l57 5-57-2" fill="#638367"/>
+ <ellipse cx="628" cy="226" rx="6" ry="2" fill="#113e31"/>
+ <path stroke="#153e32" stroke-width="3" d="M628 226V78"/>
+ <path fill="#133e32" d="M628 78l53 16-53 15Z"/>
+ <path fill="#d8e99a" d="M631 82l38 12-38 11Z"/>
+</g>
+<g class="rough" fill="#10392e">
+ <use href="#pine" x="691" y="146"/><use href="#pine" transform="translate(714 102) scale(1.7)"/>
+ <path d="M-20 247Q109 235 287 350H-20ZM346 350Q624 304 751 243V350Z"/>
+ <path d="M405 350Q652 314 743 266M465 350Q642 328 742 290M520 350Q669 336 735 313" stroke="#446751" fill="none"/>
+</g></svg>`;
+function beginSetup() {
+  const scene = main.querySelector('.course');
+  const bounds = scene?.parentElement.getBoundingClientRect();
+  prepare();
+  if (!scene || motion.matches || !scene.animate) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'glide';
+  wrap.style.cssText = `left:${bounds.left}px;top:${bounds.top}px;width:${bounds.width}px;height:${bounds.height}px`;
+  wrap.append(scene);
+  document.body.append(wrap);
+  const zoom = wrap.animate([{ opacity: 0.65 }, { opacity: 0, transform: 'scale(1.08)' }], {
+    duration: 320,
+    easing: 'ease-out',
+  });
+  animate(
+    scene.querySelector('.hills'),
+    [{ transform: 'translateX(0)' }, { transform: 'translateX(6px)' }],
+    320,
+  );
+  animate(
+    scene.querySelector('.rough'),
+    [{ transform: 'none' }, { transform: 'translate(-16px,8px)' }],
+    320,
+  );
+  zoom.onfinish = zoom.oncancel = () => wrap.remove();
 }
-function planner(move=true){
- screen='plan';
- const [fee,note]=rate(),custom=db.prices[priceKey()];
- show(back+'<h1>Plan a game</h1>'+field(p,true)+`
- <label><input type="checkbox" id="weekend" ${p.weekend?'checked':''}> Weekend or public holiday</label>
- <div class="row">Players ${step('people',p.n,'players')}</div>
- <label>Fee per player (R)<input type="number" min="0" step=".01" inputmode="decimal" id="fee" placeholder="${fee??'Unknown'}" value="${custom??fee??''}"></label>
- <small>${note}</small><small id="override"></small>
- ${p.game<3?`<div class="row line">Cart riders ${step('riders',p.riders,'cart riders')}</div>
- ${p.riders?`<label>Price per cart (R)<input type="number" min="0" step=".01" inputmode="decimal" id="cart" value="${esc(p.cart)}" placeholder="Enter quote"></label><small>${Math.ceil(p.riders/2)} two-seat cart(s) · split across riders only</small>`:''}`:''}
- <section class="panel" id="bill" aria-live="polite"></section>`+(p.game<3?btn('use','Set up this round →','primary'):''),move);
- bill();
+
+function home() {
+  screen = 'home';
+  const active = db.rounds.findIndex((r) => !r.done);
+  show(`<section class="hero">${hero}<span class="eyebrow">Yardage book</span><h1>${active < 0 ? 'Ready to<br>tee off?' : 'Back on<br>course.'}</h1>
+ ${active < 0 ? btn('new', 'New Game　→') : btn('open:' + active, 'Resume · Hole ' + (db.rounds[active].i + 1))}</section>
+ ${active >= 0 ? item('new', 'New Game', 'Keep your current round') : ''}
+ ${item('plan', 'Plan a Game', 'Venue prices and shared cart costs')}
+ <h2>Scorecards</h2>${db.rounds.map((r, i) => item('open:' + i, r.venue, [r.date, games[r.game], r.done ? 'Finished' : 'Hole ' + (r.i + 1)].join(' · '))).join('') || '<small>Your first round will appear here.</small>'}`);
 }
-function bill(){
- const k=priceKey(),fee=db.prices[k]??rate()[0],r=p.game<3?p.riders:0,c=Math.ceil(r/2);
- document.querySelector('#override').textContent=k in db.prices?'Your saved rate · clear the field to restore the default':'';
- const el=document.querySelector('#bill');
- const valid=v=>v!=null&&/^\d{1,7}(\.\d{1,2})?$/.test(v);
- if(!p.venue.trim()||!valid(fee)||(r&&!valid(p.cart))){el.textContent='Enter a venue and all required prices to calculate the total.';return}
- const f=Math.round(fee*100),hire=c*Math.round(Number(p.cart)*100),base=r?Math.floor(hire/r):0,extra=r?hire%r:0;
- const row=(n,value)=>`<div class="row line"><span>${n}</span><b>${money(value)}</b></div>`;
- el.innerHTML=`<small>Group total · ${p.n} player(s)</small><div class="amount">${money(p.n*f+hire)}</div>`+
- (r?row(c+' × cart hire, total',hire)+row((r-extra)+' × rider, each',base+f)+(extra?row(extra+' × rider, each',base+f+1):''):'')+
- (p.n>r?row((p.n-r)+' × walking, each',f):'')+btn('copy','Copy breakdown','wide');
+function field(d, plan) {
+  const savedNames = Object.keys(db.prices)
+    .filter((k) => k.startsWith('[') || k.startsWith('cart:'))
+    .map((k) => JSON.parse(k.slice(k.indexOf('[')))[0]);
+  const places = [...new Set([...venues, ...savedNames, ...db.rounds.map((r) => r.venue), p.venue])];
+  return `<div class="venueRow"><label for="venue">Venue</label>${btn('browse', 'Find a venue', 'link')}</div><div class="venueField"><input id="venue" required list="places" maxlength="80" value="${esc(d.venue)}" placeholder="Select or type a course"></div>
+ <datalist id="places">${places.map((v) => `<option value="${esc(v)}"></option>`).join('')}</datalist>
+ <label>Game<select id="game">${games
+   .slice(0, plan ? 6 : 3)
+   .map((g, i) => `<option value="${i}" ${i === d.game ? 'selected' : ''}>${g}</option>`)
+   .join('')}</select></label>`;
 }
-const sum=xs=>xs.reduce((a,b)=>a+b,0);
-const total=j=>sum(round.holes.map(h=>h.s[j]||0));
-function play(move=true){
- screen='play';
- const {i,holes,names}=round,h=holes[i];
- show(`<div class="row">${back}${btn('card','Scorecard','link')}</div>
+const step = (id, n, label) =>
+  `<div class="row step"><button aria-label="Decrease ${esc(label)}" data-a="${id}:-1">−</button><b>${n}</b><button aria-label="Increase ${esc(label)}" data-a="${id}:1">+</button></div>`;
+const back = btn('home', '← Home', 'link');
+const clamp = (n, max, min = 0) => Math.max(min, Math.min(n, max));
+function prepare(move = true) {
+  screen = 'setup';
+  show(
+    back +
+      '<h1>New Game</h1>' +
+      field(setup, false) +
+      `<div class="row">Players ${step('count', setup.n, 'players')}</div>
+ ${Array.from({ length: setup.n }, (_, i) => `<label>Player ${i + 1}<input autocomplete="off" id="name${i}" maxlength="30" value="${esc(setup.names[i] || '')}" placeholder="Player ${i + 1}"></label>`).join('')}` +
+      btn('start', 'Start round →', 'primary'),
+    move,
+  );
+}
+const priceKey = () => JSON.stringify([p.venue.trim().toLowerCase(), p.game, p.weekend]);
+// The research snapshot is read-only. Only the planner's local prices are editable.
+let catalogue, loading;
+const normal = (value) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+const grade = (v) =>
+  v.rates.length ? 0 : v.observations?.length || v.offers?.length ? 1 : v.archive.length ? 2 : 3;
+const grades = [
+  'Itemised prices',
+  'Booking examples',
+  'Archive only · confirm pricing',
+  'Confirm pricing',
+];
+const cartKey = () => 'cart:' + priceKey();
+const termKey = () => 'terms:' + priceKey();
+function sourceLink(url, label) {
+  return /^https:\/\//i.test(url || '')
+    ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
+    : esc(label);
+}
+function fetchVenues() {
+  if (!loading)
+    loading = fetch('/golf/SA-Golf.json')
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then((data) => {
+        catalogue = data;
+        data.venues.sort((a, b) => grade(a) - grade(b) || a.name.localeCompare(b.name));
+        for (const v of data.venues)
+          v.search = normal(
+            [v.name, v.town, v.province, ...(v.offers || []).map((o) => o.course)].join(' '),
+          );
+        if (screen === 'plan') references();
+        return data;
+      })
+      .catch(() => {
+        loading = null;
+        if (byId('references'))
+          byId('references').textContent = 'Directory unavailable. You can still enter a quote.';
+      });
+  return loading;
+}
+async function browse() {
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-label', 'Find a South African venue');
+  dialog.innerHTML = `<div class="row"><h2>Find a venue</h2><button id="closeSearch">Close</button></div>
+ <label>Venue or town<input type="search" id="query" autofocus placeholder="Search South Africa"></label>
+ <label>Province<select id="province"><option value="">All provinces</option></select></label>
+ <label>Prices<select id="quality"><option value="strong">Itemised and booking</option><option value="all">All venues</option><option value="saved">My saved quotes</option></select></label>
+ <small id="found" role="status">Loading venues…</small><div id="results"></div>`;
+  document.body.append(dialog);
+  dialog.onclose = () => dialog.remove();
+  byId('closeSearch').onclick = () => dialog.close();
+  dialog.showModal();
+  const data = await fetchVenues();
+  if (!dialog.open) return;
+  if (!data) {
+    byId('found').textContent = 'Unable to load venues. Close and type your venue instead.';
+    return;
+  }
+  const province = byId('province'),
+    quality = byId('quality'),
+    query = byId('query'),
+    results = byId('results');
+  for (const name of [...new Set(data.venues.map((v) => v.province))].sort())
+    province.add(new Option(name, name));
+  let limit = 20;
+  function render() {
+    const q = normal(query.value);
+    const matches = data.venues.filter(
+      (v) =>
+        (!province.value || province.value === v.province) &&
+        v.search.includes(q) &&
+        (quality.value === 'all' ||
+          (quality.value === 'strong' && grade(v) < 2) ||
+          (quality.value === 'saved' && savedAt(v.name))),
+    );
+    byId('found').textContent = matches.length + ' of ' + data.venues.length + ' venues · ' + data.asOf;
+    results.replaceChildren();
+    for (const v of matches.slice(0, limit)) {
+      const button = document.createElement('button');
+      button.className = 'item row';
+      button.innerHTML = `<span>${esc(v.name)}<small>${esc(v.town)} · ${esc(v.province)}</small><small>${grades[grade(v)]}${savedAt(v.name) ? ' · Saved quote' : ''}</small></span>`;
+      button.onclick = () => {
+        dialog.close();
+        const venue = byId('venue');
+        venue.value = v.name;
+        venue.dispatchEvent(new Event('input', { bubbles: true }));
+        byId('game').focus();
+      };
+      results.append(button);
+    }
+    if (!matches.length)
+      results.textContent = 'Try another name or province, or enter the venue manually.';
+    if (matches.length > limit) {
+      const more = document.createElement('button');
+      more.textContent = 'Show more';
+      more.className = 'wide';
+      more.onclick = () => {
+        const start = limit;
+        limit += 20;
+        render();
+        results.children[start].focus();
+      };
+      results.append(more);
+    }
+  }
+  dialog.oninput = (e) => {
+    if (e.target === query && quality.value === 'strong') quality.value = 'all';
+    limit = 20;
+    render();
+  };
+  render();
+}
+function savedAt(name) {
+  const prefix = JSON.stringify([name.trim().toLowerCase()]).slice(0, -1) + ',';
+  return Object.keys(db.prices).some((k) => k.startsWith(prefix) || k.startsWith('cart:' + prefix));
+}
+function venueRecord() {
+  return catalogue?.venues.find((v) => v.name.toLowerCase() === p.venue.trim().toLowerCase());
+}
+function candidate(rate) {
+  // Do not turn group packages, unspecified rounds or cart quotes into green fees.
+  const terms = rate.terms || '';
+  if ((p.weekend && /weekday/i.test(terms)) || (!p.weekend && /weekend/i.test(terms))) return;
+  if (p.game === 3 && rate.unit === 'Range') return rate.price;
+  if (p.game === 0 && rate.unit === 'Mashie' && !/\b18\b/.test(terms)) return rate.price;
+  if (!rate.unit) return p.game === 1 ? rate.nine : p.game === 2 ? rate.eighteen : undefined;
+}
+function references() {
+  const area = byId('references');
+  if (!area || !catalogue) return;
+  const v = venueRecord();
+  if (!v) {
+    area.replaceChildren();
+    return;
+  }
+  const prices = v.rates
+    .map((r, i) => {
+      const fees = r.unit
+        ? [r.unit + ' R' + r.price]
+        : [
+            ['9 holes', r.nine],
+            ['18 holes', r.eighteen],
+            ['Cart 9', r.cart9],
+            ['Cart 18', r.cart18],
+          ]
+            .filter(([, n]) => n != null)
+            .map(([l, n]) => l + ' R' + n);
+      const amount = candidate(r);
+      return `<div class="offer"><b>${esc(fees.join(' · '))}</b><small>${esc(r.terms)} · ${sourceLink(r.url, r.tier)}</small>
+   ${amount != null ? btn('apply:' + i, 'Save R' + amount + ' per player', 'wide') : ''}</div>`;
+    })
+    .join('');
+  const quotes = [
+    ...(v.offers || []).map(
+      (o) => sourceLink(o.url, o.course) + ' · from R' + esc(o.from) + ' · confirm holes',
+    ),
+    ...(v.observations || []).map(
+      (o) =>
+        sourceLink(o.url, o.course) +
+        ' · 18 holes · ' +
+        esc(o.date) +
+        ' · weekdays ' +
+        esc(o.weekday) +
+        ' · weekends ' +
+        esc(o.weekend || 'unknown'),
+    ),
+  ];
+  const archive = v.archive.map(
+    (a) =>
+      sourceLink(a.url, a.section) +
+      ' · ' +
+      esc(a.unit) +
+      ' · ' +
+      a.prices.map(([k, n]) => esc(k) + ' R' + esc(n)).join(' / '),
+  );
+  area.innerHTML = `<details><summary>${grades[grade(v)]} · View rates</summary>
+ <small>${esc(v.town)} · ${esc(v.province)} · ${esc(catalogue.asOf)}</small>
+ <p>Check dates, eligibility and cart units before saving. Only use a per-cart quote for shared hire.</p>
+ ${v.note ? '<p>' + esc(v.note) + ' ' + sourceLink(v.check, 'Check club') + '</p>' : ''}
+ ${prices}
+ ${quotes.length ? '<b>Booking examples · confirm pricing</b><p>' + quotes.join('</p><p>') + '</p>' : ''}
+ ${archive.length ? '<b>Undated archive · confirm pricing</b><p>' + archive.join('</p><p>') + '</p>' : ''}
+ ${v.directory ? sourceLink(v.directory, 'Directory listing') : ''}
+ ${v.phone ? '<a href="tel:' + v.phone.replace(/[^+0-9]/g, '') + '">' + esc(v.phone) + '</a>' : ''}
+ </details>`;
+}
+
+function rate() {
+  const place = p.venue.trim().toLowerCase();
+  if (place === 'huddle park')
+    return [
+      [p.weekend ? 60 : 50, null, null, 30, 0, 0][p.game],
+      p.game >= 4
+        ? 'Player reported · confirm access'
+        : '<a href="https://huddlepark.com/golf.html" target="_blank" rel="noopener">Huddle Park rates</a> · checked 17 Dec 2026. Confirm before booking.' +
+          (p.game === 3 ? ' Per bucket.' : ''),
+    ];
+  if (place === venues[1].toLowerCase() && p.game === 3)
+    return [
+      269,
+      'Adult day pass · operator snapshot 18 Dec 2026. See rates for age discounts. Earlier player report R250.',
+    ];
+  return [null, 'Enter a quote from the venue.'];
+}
+const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const byId = (id) => document.getElementById(id);
+function animate(el, frames, duration = 160) {
+  if (!motion.matches) el?.animate?.(frames, { duration, easing: 'ease-out' });
+}
+function cents(value) {
+  const match = /^(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(String(value).trim());
+  return match ? Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0')) : null;
+}
+function split(n, r, fee, quote) {
+  const carts = Math.ceil(r / 2),
+    hire = carts * quote;
+  const share = r ? Math.floor(hire / r) : 0,
+    extra = r ? hire % r : 0;
+  return { carts, hire, extra, each: fee + share, total: n * fee + hire };
+}
+const walker =
+  '<svg width="21" height="32" viewBox="0 0 24 36"><circle cx="14" cy="5" r="4" fill="currentColor"/><path d="M4 18l3-6 6-2 4 7 5 1M13 10l-3 11 7 5 1 7M10 21l-3 7-5 5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+function cartIcon(count) {
+  const seat = (
+    x,
+  ) => `<g transform="translate(${x} 0)"><rect x="-8" y="13" width="16" height="17" rx="4" stroke="currentColor" stroke-dasharray="2 2" fill="none"/>
+ <g class="occupant"><circle cy="17" r="4"/><path d="M-7 29v-2a7 6 0 0114 0v2Z"/></g></g>`;
+  return `<svg width="57" height="48" viewBox="0 0 58 49" fill="currentColor" class="cart" data-count="${count}">
+ <path d="M2 9Q2 3 9 3H49Q56 3 56 9ZM6 9h3v23H6zm43 0h3v23h-3zM7 38h9v9H7zm35 0h9v9h-9z"/>
+ ${seat(19)}${seat(39)}
+ <rect x="3" y="31" width="52" height="11" rx="4"/><path d="M8 35h7m28 0h7" stroke="var(--paper)" stroke-width="3"/></svg>`;
+}
+function updateFleet() {
+  const fleet = byId('fleet'),
+    r = p.riders,
+    c = Math.ceil(r / 2),
+    w = p.n - r;
+  const previous = Number(fleet.dataset.riders ?? r);
+  const carts = byId('carts');
+  while (carts.childElementCount > c) {
+    const removed = carts.lastElementChild;
+    // Keep the departing icon out of layout and the accessible seat count.
+    const box = removed.getBoundingClientRect();
+    removed.remove();
+    if (!motion.matches && removed.animate && box.width) {
+      removed.setAttribute('aria-hidden', 'true');
+      removed.classList.remove('cart');
+      removed.style.cssText = `position:absolute;pointer-events:none;left:${box.left + scrollX}px;top:${box.top + scrollY}px`;
+      document.body.append(removed);
+      const fade = removed.animate([{ opacity: 0.5 }, { opacity: 0, transform: 'translateY(3px)' }], {
+        duration: 120,
+      });
+      fade.onfinish = fade.oncancel = () => removed.remove();
+    }
+  }
+  for (let i = 0; i < c; i++) {
+    const count = Math.min(2, r - i * 2);
+    let cart = carts.children[i];
+    if (!cart) {
+      carts.insertAdjacentHTML('beforeend', cartIcon(count));
+      cart = carts.lastElementChild;
+      if (previous !== r)
+        animate(cart, [
+          { opacity: 0.3, transform: 'translateY(4px)' },
+          { opacity: 1, transform: 'none' },
+        ]);
+    } else if (+cart.dataset.count !== count) {
+      cart.dataset.count = count;
+      animate(cart.querySelectorAll('.occupant')[1], [{ opacity: 2 - count }, { opacity: count - 1 }]);
+    }
+  }
+  fleet.dataset.riders = r;
+  byId('walkers').innerHTML = w ? walker + ' × ' + w : '';
+  byId('fleetText').textContent = [plural(r, 'rider'), plural(c, 'cart'), plural(w, 'walker')].join(
+    ' · ',
+  );
+  byId('quote').hidden = !r;
+}
+function planner() {
+  screen = 'plan';
+  show(
+    back +
+      '<h1>Plan a Game</h1>' +
+      field(p, true) +
+      `
+ <label class="check"><input type="checkbox" id="weekend" ${p.weekend ? 'checked' : ''}> Weekend or public holiday</label>
+ <div id="references"></div>
+ <div class="row line">Players ${step('people', p.n, 'players')}</div>
+ <label>Fee per player (R)<input inputmode="decimal" id="fee" aria-describedby="source override"></label>
+ <small id="source"></small><small id="override" role="status"></small>
+ <section id="travel">
+ <div class="row line">Cart riders ${step('riders', p.riders, 'cart riders')}</div>
+ <div id="fleet" aria-hidden="true"><div id="carts"></div><div id="walkers"></div></div>
+ <b id="fleetText"></b>
+ <label id="quote">Price per two-seat cart (R)<input inputmode="decimal" id="cart" placeholder="Enter quote" value="${esc(p.cart)}"></label>
+ </section>
+ <small id="cartStatus"></small>
+ ${btn('resetRate', 'Reset saved prices for this game', 'link')}
+ <section class="panel" id="bill"  aria-live="polite"></section>` +
+      btn('use', 'Set up this round →', 'primary'),
+  );
+  if (p.venue.trim() && cents(p.cart) !== null && !(cartKey() in db.prices))
+    db.prices[cartKey()] = p.cart;
+  loadRate();
+  fetchVenues();
+}
+function loadRate() {
+  references();
+  byId('cart').value = p.cart = db.prices[cartKey()] ?? '';
+  const [fee, note] = rate();
+  byId('fee').value = db.prices[priceKey()] ?? fee ?? '';
+  byId('fee').placeholder = 'Enter fee';
+  byId('source').innerHTML = fee == null && priceKey() in db.prices ? '' : note;
+  byId('travel').hidden = main.querySelector('[data-a=use]').hidden = p.game >= 3;
+  if (p.game < 3) updateFleet();
+  bill();
+}
+let breakdown = '';
+function bill() {
+  const r = p.game < 3 ? p.riders : 0,
+    fee = cents(byId('fee').value),
+    quote = r ? cents(p.cart) : 0;
+  const saved = storageOK ? 'Saved on this device' : 'For this session only';
+  byId('override').textContent =
+    priceKey() in db.prices && fee !== null
+      ? [saved, db.prices[termKey()]].filter(Boolean).join(' · ')
+      : '';
+  byId('cartStatus').textContent =
+    r && cartKey() in db.prices && quote !== null ? 'Cart · ' + saved : '';
+  main.querySelector('[data-a=resetRate]').hidden = !(priceKey() in db.prices || cartKey() in db.prices);
+  const el = byId('bill');
+  if (!p.venue.trim() || fee === null || quote === null) {
+    el.textContent = !p.venue.trim()
+      ? 'Choose or enter a venue.'
+      : fee === null
+        ? 'Enter a fee per player, including 0 for free.'
+        : 'Enter the price per cart to split the hire.';
+    return;
+  }
+  const { carts, hire, extra, each, total } = split(p.n, r, fee, quote);
+  const rows = [];
+  if (r)
+    rows.push(
+      [plural(carts, 'cart') + ' × ' + money(quote), hire],
+      [plural(r - extra, 'rider') + ' · each', each],
+    );
+  if (extra) rows.push([plural(extra, 'rider') + ' · each', each + 1]);
+  if (p.n > r) rows.push([plural(p.n - r, p.game < 3 ? 'walker' : 'player') + ' · each', fee]);
+  const note = extra
+    ? plural(extra, 'rider') +
+      (extra === 1 ? ' pays' : ' pay') +
+      ' 1c more so the split matches the exact hire.'
+    : '';
+  breakdown = [
+    p.venue.trim(),
+    games[p.game],
+    p.weekend ? 'Weekend / holiday' : 'Weekday',
+    db.prices[termKey()],
+    plural(p.n, 'player') + ' × ' + money(fee),
+    'Group total ' + money(total),
+    ...rows.map(([l, v]) => l + '  ' + money(v)),
+    note,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  el.innerHTML =
+    `<small>Group total · ${plural(p.n, 'player')}</small><div class="amount">${money(total)}</div>` +
+    rows.map(([l, v]) => `<div class="row line"><span>${l}</span><b>${money(v)}</b></div>`).join('') +
+    `<small>${note}</small>` +
+    btn('copy', 'Copy breakdown', 'wide');
+}
+
+const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+const total = (j) => sum(round.holes.map((h) => h.s[j] || 0));
+// Only the round cursor persists. A correction never replaces the resume point.
+let cursor, editing;
+const recorded = (h) => h.s.every((v) => v != null);
+function play(index = round.i, correction = false) {
+  cursor = index;
+  editing = correction;
+  screen = 'play';
+  const { holes, names } = round;
+  show(`<div class="row">${back}${btn('card', 'Scorecard', 'link')}</div>
  <div class="eyebrow">${esc(round.venue)} · ${games[round.game]}</div>
- <h1>Hole ${i+1} <small>of ${holes.length}</small></h1>
- <nav aria-label="Par">${[3,4,5,6].map(v=>`<button aria-pressed="${h.par===v}" data-a="par:${v}">Par ${v}</button>`).join('')}</nav>
- <section class="panel">${names.map((n,j)=>`<div class="row line"><div><b>${esc(n)}</b><small>Total ${total(j)}</small></div>${step('score:'+j,h.s[j]??h.par,n+' score')}</div>`).join('')}</section>
- <small>Blank scores start at par. Confirm to record them.</small>
- ${btn('next',i===holes.length-1||round.done?'Confirm & review':'Confirm & next hole →','primary')}
- ${i?btn('previous','← Previous hole','link'):''}`,move);
+ <h1 id="title"></h1>
+ <div id="strip" role="img">${holes.map((_, i) => `<span>${i + 1}</span>`).join('')}</div>
+ <nav aria-label="Par">${[3, 4, 5, 6].map((v) => `<button data-a="par:${v}">Par ${v}</button>`).join('')}</nav>
+ <section class="panel scores">${names.map((n, j) => `<div class="row line"><div><b>${esc(n)}</b><small></small></div>${step('score:' + j, 0, n + ' score')}</div>`).join('')}</section>
+ <small>Suggested scores follow par until you confirm.</small>
+ ${btn('next', '', 'primary')}
+ ${btn('previous', '← Previous hole', 'link')}`);
+  updateScores();
 }
-function card(){
- screen='card';
- const {names,holes}=round,missing=holes.findIndex(h=>h.s.some(v=>v==null));
- show(back+`<h1>Scorecard</h1><p>${esc(round.venue)} · ${round.date} · ${games[round.game]}</p>
- <section class="panel">${names.map((n,j)=>`<div class="row line">${esc(n)} <b>${total(j)} strokes</b></div>`).join('')}</section>
- ${round.done?'<p>Round complete</p>':missing<0?btn('finish','Finish round','primary'):btn('hole:'+missing,'Continue at hole '+(missing+1),'primary')}
+function updateScores(from) {
+  const { holes } = round,
+    h = holes[cursor],
+    strip = byId('strip');
+  const title = 'Hole ' + (cursor + 1) + ' of ' + holes.length;
+  byId('title').textContent = title;
+  const filled = [];
+  holes.forEach((hole, i) => {
+    const mark = strip.children[i];
+    const done = recorded(hole);
+    if (done) filled.push(i + 1);
+    mark.classList.toggle('filled', done);
+    mark.classList.toggle('current', cursor === i);
+  });
+  strip.setAttribute(
+    'aria-label',
+    title + '. Recorded holes ' + (filled.join(', ') || 'none') + '. Others unplayed.',
+  );
+  main
+    .querySelectorAll('nav button')
+    .forEach((b) => b.setAttribute('aria-pressed', b.dataset.a === 'par:' + h.par));
+  main.querySelectorAll('.scores .line').forEach((row, j) => {
+    row.querySelector('small').textContent =
+      (h.s[j] == null ? 'Suggested' : 'Saved') + ' · Total ' + total(j);
+    row.querySelector('.step b').textContent = h.s[j] ?? h.par;
+  });
+  main.querySelector('[data-a=next]').textContent = editing
+    ? 'Confirm & return'
+    : cursor === holes.length - 1
+      ? 'Confirm & review'
+      : 'Confirm & next →';
+  main.querySelector('[data-a=previous]').hidden = !cursor || editing;
+  if (from !== undefined) {
+    const old = strip.children[from],
+      now = strip.children[cursor];
+    animate(old, [{ opacity: 0.45 }, { opacity: 1 }]);
+    animate(now, [{ transform: 'translateX(-5px)' }, { transform: 'none' }]);
+    byId('announcement').textContent = title + ', par ' + h.par;
+  }
+}
+
+function card() {
+  screen = 'card';
+  const { names, holes } = round,
+    missing = holes.findIndex((h) => h.s.some((v) => v == null));
+  const resume = recorded(holes[round.i]) ? missing : round.i;
+  show(
+    back +
+      `<h1>Scorecard</h1><p>${esc(round.venue)} · ${esc(round.date)} · ${games[round.game]}</p>
+ <section class="panel">${names.map((n, j) => `<div class="row line">${esc(n)} <b>${total(j)} strokes</b></div>`).join('')}</section>
+ ${round.done ? '<p>Round complete</p>' : missing < 0 ? btn('finish', 'Finish round', 'primary') : btn('continue:' + resume, 'Continue at hole ' + (resume + 1), 'primary')}
  <small>Tap a hole to edit · scores in player order</small>
- ${holes.map((h,i)=>btn('hole:'+i,`<span>Hole ${i+1} · Par ${h.par}</span><span>${h.s.map(v=>v??'–').join(' / ')}</span>`,'item row')).join('')}`);
+ ${holes.map((h, i) => btn('hole:' + i, `<span>Hole ${i + 1} · Par ${h.par}</span><span>${h.s.map((v) => v ?? '–').join(' / ')}</span>`, 'item row')).join('')}`,
+  );
 }
-main.oninput=({target:t})=>{
- const d=screen==='plan'?p:setup;
- if(t.id==='venue')d.venue=t.value;
- if(t.id.startsWith('name'))d.names[+t.id.slice(4)]=t.value;
- if(screen!=='plan')return;
- if(t.id==='fee'){
-  if(t.value==='')delete db.prices[priceKey()];
-  else db.prices[priceKey()]=t.value;
- }
- if(t.id==='cart')p.cart=t.value;
- if(t.id==='venue'){
-  p.cart='';
-  document.querySelector('#fee').value=db.prices[priceKey()]??rate()[0]??'';
-  if(document.querySelector('#cart'))document.querySelector('#cart').value='';
- }
- save();bill();
+main.oninput = ({ target: t }) => {
+  const d = screen === 'plan' ? p : setup;
+  if (t.id === 'venue') d.venue = t.value;
+  if (t.id.startsWith('name')) d.names[+t.id.slice(4)] = t.value;
+  if (screen !== 'plan') return;
+  if (t.id === 'fee' && p.venue.trim()) {
+    if (t.value === '' || cents(t.value) !== null) delete db.prices[termKey()];
+    if (t.value === '') delete db.prices[priceKey()];
+    else if (cents(t.value) !== null) db.prices[priceKey()] = t.value;
+  }
+  if (t.id === 'cart') {
+    p.cart = t.value;
+    if (p.venue.trim()) {
+      if (!t.value) delete db.prices[cartKey()];
+      else if (cents(t.value) !== null) db.prices[cartKey()] = t.value;
+    }
+  }
+  if (t.id === 'venue') {
+    byId('cart').value = p.cart = '';
+    loadRate();
+  }
+  save();
+  if (t.id !== 'venue') bill();
 };
-main.onchange=({target:t})=>{
- const d=screen==='plan'?p:setup;
- if(t.id==='game')d.game=+t.value;
- if(screen==='plan'&&['weekend','game','venue'].includes(t.id)){
-  if(t.id==='weekend')p.weekend=t.checked;
-  p.cart='';save();
-  if(t.id==='venue'){
-   const fresh=rate();
-   document.querySelector('#fee').placeholder=fresh[0]??'Unknown';
-   document.querySelector('#fee').parentElement.nextElementSibling.innerHTML=fresh[1];
-  }else planner(false);
- }
+main.onchange = ({ target: t }) => {
+  const d = screen === 'plan' ? p : setup;
+  if (t.id === 'game') d.game = +t.value;
+  if (screen === 'plan' && ['weekend', 'game'].includes(t.id)) {
+    if (t.id === 'weekend') p.weekend = t.checked;
+    byId('cart').value = p.cart = '';
+    save();
+    loadRate();
+  }
+  if (t.id === 'fee' && !t.value) loadRate();
 };
-document.addEventListener('click',async e=>{
- const b=e.target.closest('[data-a]');if(!b)return;
- const [a,x,y]=b.dataset.a.split(':'),n=Number(x);
- const h=round?.holes[round.i];
- switch(a){
- case 'home':return home();
- case 'new':case 'use':
-  setup=a==='use'?{...p,names:[]}:{venue:db.rounds[0]?.venue||venues[0],game:db.rounds[0]?.game??0,n:1,names:[]};
-  return prepare();
- case 'count':setup.n=clamp(setup.n+n,12,1);return prepare(false);
- case 'plan':return planner();
- case 'people':p.n=clamp(p.n+n,12,1);p.riders=Math.min(p.riders,p.n);save();return planner(false);
- case 'riders':p.riders=clamp(p.riders+n,p.n);save();return planner(false);
- case 'copy':{
-  const msg=[p.venue,games[p.game],p.weekend?'Weekend / holiday':'Weekday',Array.from(document.querySelectorAll('#bill > :not(button)'),line=>line.innerText.replaceAll('\n',' ')).join('\n')].join('\n');
-  try{await navigator.clipboard.writeText(msg);b.textContent='Copied'}catch{window.prompt('Copy outing details',msg)}
-  return;
- }
- case 'start':{
-  if(!setup.venue.trim())return document.querySelector('#venue').focus();
-  const names=Array.from({length:setup.n},(_,j)=>setup.names[j]?.trim()||'Player '+(j+1));
-  round={names,venue:setup.venue.trim(),game:setup.game,date:new Date().toLocaleDateString('en-ZA'),i:0,
-   holes:Array.from({length:setup.game===2?18:9},()=>({par:setup.game===0?3:4,s:names.map(()=>null)}))};
-  db.rounds.unshift(round);save();return play();
- }
- case 'open':round=db.rounds[n];return round.done?card():play();
- case 'card':return card();
- case 'hole':round.i=n;break;
- case 'previous':round.i--;break;
- case 'score':h.s[n]=clamp((h.s[n]??h.par)+Number(y),99,1);save();return play(false);
- case 'par':h.par=n;save();return play(false);
- case 'next':
-  h.s=h.s.map(v=>v??h.par);save();
-  if(round.done||round.i===round.holes.length-1)return card();
-  round.i++;break;
- case 'finish':round.done=true;save();return card();
- }
- save();play();
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-a]');
+  if (!b) return;
+  const [a, x, y] = b.dataset.a.split(':'),
+    n = Number(x);
+  const h = round?.holes[cursor];
+  switch (a) {
+    case 'browse':
+      return browse();
+    case 'apply': {
+      const row = venueRecord().rates[n];
+      const price = candidate(row);
+      if (price == null) return;
+      db.prices[priceKey()] = String(price);
+      db.prices[termKey()] = row.terms + ' · ' + row.tier + ' · ' + catalogue.asOf;
+      save();
+      loadRate();
+      byId('fee').focus();
+      return;
+    }
+    case 'resetRate':
+      for (const k of [priceKey(), termKey(), cartKey()]) delete db.prices[k];
+      p.cart = '';
+      save();
+      loadRate();
+      return;
+    case 'home':
+      return home();
+    case 'new':
+    case 'use':
+      setup =
+        a === 'use'
+          ? { ...p, names: [] }
+          : { venue: db.rounds[0]?.venue || venues[0], game: db.rounds[0]?.game ?? 0, n: 1, names: [] };
+      return a === 'new' ? beginSetup() : prepare();
+    case 'count':
+      setup.n = clamp(setup.n + n, 12, 1);
+      return prepare(false);
+    case 'plan':
+      return planner();
+    case 'people':
+    case 'riders':
+      if (a === 'people') p.n = clamp(p.n + n, 12, 1);
+      p.riders = clamp(p.riders + (a === 'riders' ? n : 0), p.n);
+      main.querySelector('[data-a="people:1"]').previousElementSibling.textContent = p.n;
+      main.querySelector('[data-a="riders:1"]').previousElementSibling.textContent = p.riders;
+      save();
+      updateFleet();
+      return bill();
+    case 'copy': {
+      try {
+        await navigator.clipboard.writeText(breakdown);
+        b.textContent = 'Copied';
+      } catch {
+        window.prompt('Copy outing details', breakdown);
+      }
+      return;
+    }
+
+    case 'start': {
+      if (!setup.venue.trim()) {
+        byId('venue').value = '';
+        byId('venue').reportValidity();
+        return;
+      }
+      const names = Array.from(
+        { length: setup.n },
+        (_, j) => setup.names[j]?.trim() || 'Player ' + (j + 1),
+      );
+      round = {
+        names,
+        venue: setup.venue.trim(),
+        game: setup.game,
+        date: new Date().toLocaleDateString('en-ZA'),
+        i: 0,
+        holes: Array.from({ length: setup.game === 2 ? 18 : 9 }, () => ({
+          par: setup.game === 0 ? 3 : 4,
+          s: names.map(() => null),
+        })),
+      };
+      db.rounds.unshift(round);
+      save();
+      return play();
+    }
+    case 'open':
+      round = db.rounds[n];
+      return round.done ? card() : play();
+    case 'card':
+      return card();
+    case 'continue':
+      round.i = n;
+      save();
+      return play();
+    case 'hole':
+      if (round.done || n < round.i) return play(n, true);
+      round.i = n;
+      save();
+      return play();
+    case 'previous':
+      return play(cursor - 1, true);
+    case 'score':
+      h.s[n] = clamp((h.s[n] ?? h.par) + Number(y), 99, 1);
+      save();
+      return updateScores();
+    case 'par':
+      h.par = n;
+      save();
+      return updateScores();
+    case 'next': {
+      h.s = h.s.map((v) => v ?? h.par);
+      if (editing || cursor === round.holes.length - 1) {
+        save();
+        return editing && !round.done ? play() : card();
+      }
+      const from = cursor++;
+      round.i = cursor;
+      save();
+      return updateScores(from);
+    }
+    case 'finish':
+      round.done = true;
+      save();
+      return card();
+  }
 });
 home();

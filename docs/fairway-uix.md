@@ -1,0 +1,55 @@
+# Fairway · A living yardage book
+
+One person keeps the scorecard and plans the outing for everyone. The course illustration belongs to Home. On the course, the next decision is the par or score. In the planner, it is the cost per person.
+
+## Flow and state
+
+- **Home** presents New Game, Plan a Game, Scorecards and a link back to Build Lab. The newest unfinished card gets the Resume action. New Game leaves older rounds available.
+- **New Game** accepts a listed or typed venue, Mashie 9, Golf 9 or Golf 18, and 1–12 players. Blank names get numbered labels. Mashie suggests par 3 and golf suggests par 4. Choose a par from 3–6 per hole.
+- **Play** shows nine numbered indicators per row. The outlined lime square is current, filled circles are recorded and dashed circles are unplayed. A recorded current hole has an inset bar. The strip is a read-only sequence with a text equivalent. Use Scorecard to jump.
+- **Scoring** keeps buttons mounted. Null scores display the suggested par and stay out of totals. A plus or minus saves that player's value immediately, from 1–99. Changing par only changes suggestions. Confirm fills remaining nulls. A hole counts as recorded once all its scores exist, including when manually entered. Advancing updates one polite status with the hole and par.
+- **Review** allows corrections before and after finishing. Previous hole and earlier scorecard entries use a temporary edit position. Confirm returns to the original playing hole or the finished card. Reload retains the saved resume position. Jumping forward moves that position. Finish appears once every score is recorded.
+- **Plan a Game** keeps weekday and weekend/public holiday fees separate by venue and activity. Manual rates override the displayed reference. Clear and leave the field to restore it. Changing venue, activity or day recalls its own saved fee and cart quote. A missing cart quote stays blank. Setup carries the venue, game and group size into a round. Practice hides carts and round setup.
+
+## South African directory and local pricing
+
+Find a venue opens a searchable picker from setup or planning. The default list covers 107 venues with itemised prices and 66 with booking examples. Searching by name or town expands the default to all 461, including 275 archive-only records and 13 without pricing. Filter by province or view directory venues with saved quotes. Manual entry works if the snapshot cannot load.
+
+The 18 December 2026 snapshot lives at `public/golf/SA-Golf.json`. Use View rates to check operator or guide links, visitor category, day, season and booking conditions. A suitable itemised amount can be selected explicitly for the chosen activity. Verify terms yourself. Offers, archive entries, shared packages, unspecified rounds and cart prices are reference only. A day pass, bucket or hourly price assumes one unit per player. Gilloolys defaults to the adult rate. Choose the under-25 or senior option only for an eligible group.
+
+Valid edits save on this browser. One fee and one whole-cart quote per venue, activity and day type apply to the group. Saving another replaces that selection. Reset saved prices removes just that combination. It leaves the source data, other quotes and scorecards intact. New snapshots can replace the JSON without clearing local prices. Keep venue names stable because existing keys use trimmed lowercase names. Cart and reference terms use prefixed keys in the existing prices dictionary.
+
+## Bill and edge cases
+
+Each icon seats two riders. A figure marks an occupied seat and a dashed empty seat shows spare capacity. A walker and count appear separately. A text line gives all three counts. Reducing players clamps riders to the group size.
+
+Use integer cents. Multiply the quote by the rider count divided by two rounded up. Divide hire by riders only, rounding down and distributing the remaining cents one per rider. Walkers pay the base fee. Copy breakdown uses the same amounts and includes the rounding explanation. If clipboard access fails, a text prompt allows manual copying.
+
+With zero riders the cart quote is optional. Missing required prices suppress the total. Zero is valid, as are comma or point decimals with up to two fractional digits. Reference values keep their original qualifiers, including player reports, bucket or day units and the Huddle Park date. Confirm prices before booking.
+
+The same browser stores rounds, prices and planner state under `fairway.v1`. No migration or account is required. Blocked storage displays a warning and permits in-memory use. The existing route validates the portfolio nonce and uses same-origin JS and CSS.
+
+## Visual and motion tokens
+
+| Element | Treatment |
+| --- | --- |
+| Base | Warm paper #F7F5EB, ink #122E26, pine #123E32, muted lime #D8E99A |
+| Type | Georgia or serif headings, system sans controls and tabular figures |
+| Touch | 48 px buttons, 54 px primary action, visible keyboard focus and safe-area padding |
+| New Game from Home | 320 ms ease-out toward the flag, distant hills shift 6 px, foreground shifts 16 px left and 8 px down. Setup is interactive immediately through the fading overlay. |
+| Cart changes | 160 ms seat fade or 4 px cart entrance, 120 ms cart exit. No bill animation. |
+| Confirm and advance | 160 ms completed marker fill and 5 px current marker shift. No score row movement or scroll reset. |
+| Reduced motion | Skip the glide, seat and marker animations and press scale. Resume and Home have no introductory sequence. |
+
+## Verification
+
+Local production Next.js build, headless Chromium 158 on Linux. Checks use disposable browser data.
+
+- Ran repository lint and production build. Opened the homepage and followed Fairway → Build Lab → Fairway. Checked the nonce against the production CSP, same-origin stylesheet and running JS.
+- Inspected Home and the 18-hole strip at 320, 375, 390 and 900 CSS pixels. Checked page width, the four-player planner, suggested values, keyboard-only setup, score changes, confirmation and reduced motion.
+- Completed nine holes, started eighteen, changed par, corrected earlier scores, reloaded during a correction, resumed and reopened a finished card. Loaded a legacy-format fixture and simulated blocked storage.
+- Checked 0–5 riders, clamping, missing fees and quotes, explicit zero fees and quotes, weekend overrides, practice and setup handoff. Copied the four-player R50 example with three riders and two R100.01 carts. Total R400.02, one walker R50.00, two riders R116.67 each and one rider R116.68.
+
+Physical iPhone Safari, nonzero notch insets, iOS keyboard behaviour and VoiceOver speech remain device checks. On device, open the venue and decimal keyboards, dismiss them and confirm the last action clears the home indicator. Check VoiceOver announces one hole change per advance.
+
+Directory checks covered the initial 173, all 461, Gauteng’s 82, a booking-only venue, an archive-only venue and an unknown price. Verified selection of the R229 Gilloolys rate, edits, weekday and weekend separation, zero values, switching venues, reloading, saved quote filtering, reset and setup handoff.
