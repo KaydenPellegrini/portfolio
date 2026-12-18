@@ -44,7 +44,7 @@ export function proxy(request: NextRequest) {
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   response.headers.set(
     'Permissions-Policy',
-    'geolocation=(), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()',
+    `geolocation=(${request.nextUrl.pathname === '/golf' ? 'self' : ''}), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()`,
   )
   response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload')
 
