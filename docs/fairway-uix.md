@@ -53,3 +53,17 @@ Local production Next.js build, headless Chromium 158 on Linux. Checks use dispo
 Physical iPhone Safari, nonzero notch insets, iOS keyboard behaviour and VoiceOver speech remain device checks. On device, open the venue and decimal keyboards, dismiss them and confirm the last action clears the home indicator. Check VoiceOver announces one hole change per advance.
 
 Directory checks covered the initial 173, all 461, Gauteng’s 82, a booking-only venue, an archive-only venue and an unknown price. Verified selection of the R229 Gilloolys rate, edits, weekday and weekend separation, zero values, switching venues, reloading, saved quote filtering, reset and setup handoff.
+
+## Venue search and nearby courses
+
+New Game and Plan a Game share an editable combobox. Start typing a venue or town to see up to twelve matches. Tap a row or use arrow keys and Enter. Escape closes suggestions and preserves free text. Find a venue retains the full province and price filters.
+
+Near me requests one browser location fix on demand, allowing a cached fix up to one minute old. Only the /golf page enables same-origin geolocation. The app calculates approximate straight-line kilometres locally and keeps neither the fix nor computed distances in saved data. Denial, timeout or a failed map download leaves name search available.
+
+The location index in [locations.json](../public/golf/locations.json) contains 223 matched venues. Each venue ID maps to latitude, longitude and the corresponding OpenStreetMap object ID. Points are approximate course centres or mapped nodes, not clubhouse entrances. The nearest twelve mapped entries appear first. Type to return to the full 461-venue directory. Unmatched venues have no estimated distance. The location index is derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+## Everyday player fees
+
+Select the venue and activity, turn on Same player fee every day, then type the amount. The switch starts with the displayed fee. Subsequent edits save to a separate everyday key in the existing prices dictionary, scoped to venue and activity. The saved everyday amount takes priority on weekdays, weekends and holidays. Turn the switch off to discard that override and return to the two previous day-specific amounts. The day control still determines cart hire. The R80 mashie example is a personal test quote and does not change the public directory.
+
+Chromium checks used a simulated Edenvale location, permission denial, free-text entry, keyboard selection, reload, R0 and R80 overrides and restoration of different weekday and weekend prices. No physical GPS or iPhone Safari check.

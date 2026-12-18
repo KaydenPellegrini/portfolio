@@ -44,9 +44,12 @@ let round, screen, setup;
 const btn = (a, t, c = '') => `<button class="${c}" data-a="${a}">${t}</button>`;
 const item = (a, t, s) => btn(a, `<div>${esc(t)}<small>${esc(s)}</small></div>`, 'item row');
 function show(html, move = true) {
+  document.querySelector('.glide')?.remove();
   byId('announcement').textContent = '';
   const focus = document.activeElement?.dataset.a;
+  main.onclick = null;
   main.innerHTML = html;
+  if (byId('venue')) bindVenue();
   if (move) {
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
@@ -119,13 +122,188 @@ function home() {
  ${item('plan', 'Plan a Game', 'Venue prices and shared cart costs')}
  <h2>Scorecards</h2>${db.rounds.map((r, i) => item('open:' + i, r.venue, [r.date, games[r.game], r.done ? 'Finished' : 'Hole ' + (r.i + 1)].join(' · '))).join('') || '<small>Your first round will appear here.</small>'}`);
 }
+function kmBetween(lat, lon, [y, x]) {
+  const rad = Math.PI / 180;
+  const a =
+    Math.sin(((lat - y) * rad) / 2) ** 2 +
+    Math.cos(lat * rad) * Math.cos(y * rad) * Math.sin(((lon - x) * rad) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(Math.min(1, a)));
+}
+
+function bindVenue() {
+  const input = byId('venue'),
+    list = byId('suggestions'),
+    status = byId('geoStatus'),
+    near = byId('near');
+  let active = -1,
+    options = [],
+    distances,
+    query = '',
+    open = false;
+  const render = () => {
+    if (!input.isConnected || !open) return;
+    const needle = normal(query);
+    const directory = catalogue?.venues || [];
+    const names = new Set(directory.map((v) => v.name.toLowerCase()));
+    const extras = [...new Set(input.dataset.recent ? JSON.parse(input.dataset.recent) : [])]
+      .filter((n) => n && !names.has(n.toLowerCase()))
+      .map((name) => ({ name, search: normal(name), town: 'Recent or saved' }));
+    const matches = [...extras, ...directory].filter(
+      (v) => v.search.includes(needle) && (!distances || distances.has(v.id)),
+    );
+    matches.sort((a, b) =>
+      distances
+        ? distances.get(a.id) - distances.get(b.id)
+        : Number(normal(b.name).startsWith(needle)) - Number(normal(a.name).startsWith(needle)) ||
+          gradeFor(a) - gradeFor(b),
+    );
+    options = matches.slice(0, 12);
+    active = -1;
+    input.removeAttribute('aria-activedescendant');
+    list.replaceChildren();
+    options.forEach((v, i) => {
+      const item = document.createElement('div');
+      item.id = 'venue-' + i;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', 'false');
+      item.innerHTML = `<b>${esc(v.name)}</b><small>${esc([distances ? distances.get(v.id).toFixed(1) + ' km' : '', v.town, v.province].filter(Boolean).join(' · '))}</small>`;
+      item.onmousedown = (e) => e.preventDefault();
+      item.onclick = () => select(i);
+      list.append(item);
+    });
+    if (!options.length) list.textContent = 'No match yet. Keep typing or use your own name.';
+    list.hidden = false;
+    list.scrollTop = 0;
+    input.setAttribute('aria-expanded', 'true');
+  };
+  function gradeFor(v) {
+    return v.id ? grade(v) : -1;
+  }
+  function close() {
+    open = false;
+    active = -1;
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+  function select(i) {
+    input.value = options[i].name;
+    input.blur();
+    close();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function search(text) {
+    query = text;
+    open = true;
+    render();
+    if (!catalogue) fetchVenues().then(render);
+  }
+  input.onfocus = () => {
+    input.select();
+    search('');
+  };
+  input.onclick = () => {
+    if (!open) search('');
+  };
+  input.addEventListener('input', () => {
+    if (open || document.activeElement === input) {
+      distances = null;
+      status.textContent = '';
+      byId('credit').hidden = true;
+      search(input.value);
+    }
+  });
+  input.onkeydown = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+      return;
+    }
+    if (e.key === 'Enter' && open) {
+      e.preventDefault();
+      if (active >= 0) select(active);
+      else close();
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    e.preventDefault();
+    if (!open) search('');
+    if (!options.length) return;
+    active = clamp(active + (e.key === 'ArrowDown' ? 1 : -1), options.length - 1);
+    Array.from(list.children).forEach((el, i) =>
+      el.setAttribute('aria-selected', i === active ? 'true' : 'false'),
+    );
+    const current = list.children[active];
+    input.setAttribute('aria-activedescendant', current.id);
+    current.scrollIntoView({ block: 'nearest' });
+  };
+  const box = input.closest('.venueField');
+  box.onfocusout = (e) => {
+    if (e.relatedTarget && !box.contains(e.relatedTarget)) close();
+  };
+  box.onkeydown = (e) => {
+    if (e.key === 'Escape') close();
+    if (e.target === near && open && ['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key))
+      input.onkeydown(e);
+  };
+  main.onclick = (e) => {
+    if (!box.contains(e.target)) close();
+  };
+  near.onclick = async () => {
+    if (near.hasAttribute('aria-busy')) return;
+    if (!navigator.geolocation) {
+      status.textContent = 'Location unavailable. Search by name or town.';
+      return;
+    }
+    close();
+    near.focus({ preventScroll: true });
+    status.textContent = 'Finding nearby courses…';
+    near.setAttribute('aria-busy', 'true');
+    try {
+      const [position, geo, data] = await Promise.all([
+        new Promise((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            timeout: 10000,
+            maximumAge: 60000,
+          }),
+        ),
+        fetch('/golf/locations.json').then((r) => r.json()),
+        fetchVenues(),
+      ]);
+      if (!input.isConnected || !data) throw Error();
+      if (document.activeElement !== near) {
+        status.textContent = '';
+        return;
+      }
+      const { latitude, longitude } = position.coords;
+      distances = new Map(
+        Object.entries(geo.points).map(([id, pt]) => [id, kmBetween(latitude, longitude, pt)]),
+      );
+      status.textContent =
+        'Straight-line distances · ' + distances.size + ' mapped venues. Type to search all.';
+      byId('credit').hidden = false;
+      search('');
+    } catch (error) {
+      status.textContent =
+        (error.code === 1 ? 'Location denied. ' : 'Location unavailable. ') + 'Search by venue or town.';
+    } finally {
+      near.removeAttribute('aria-busy');
+    }
+  };
+}
+
 function field(d, plan) {
   const savedNames = Object.keys(db.prices)
     .filter((k) => k.startsWith('[') || k.startsWith('cart:'))
     .map((k) => JSON.parse(k.slice(k.indexOf('[')))[0]);
   const places = [...new Set([...venues, ...savedNames, ...db.rounds.map((r) => r.venue), p.venue])];
-  return `<div class="venueRow"><label for="venue">Venue</label>${btn('browse', 'Find a venue', 'link')}</div><div class="venueField"><input id="venue" required list="places" maxlength="80" value="${esc(d.venue)}" placeholder="Select or type a course"></div>
- <datalist id="places">${places.map((v) => `<option value="${esc(v)}"></option>`).join('')}</datalist>
+  return `<div class="venueRow"><label for="venue">Venue</label>${btn('browse', 'Find a venue', 'link')}</div><div class="venueField">
+ <div class="row"><input id="venue" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" autocomplete="off" required maxlength="100" data-recent="${esc(JSON.stringify(places))}" value="${esc(d.venue)}" placeholder="Venue or town">
+ <button id="near" aria-controls="suggestions">Near me</button></div>
+ <small id="geoStatus" role="status"></small>
+ <div id="suggestions" role="listbox" aria-label="Venues" hidden></div>
+ <small id="credit" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL</small>
+ </div>
  <label>Game<select id="game">${games
    .slice(0, plan ? 6 : 3)
    .map((g, i) => `<option value="${i}" ${i === d.game ? 'selected' : ''}>${g}</option>`)
@@ -147,7 +325,10 @@ function prepare(move = true) {
     move,
   );
 }
-const priceKey = () => JSON.stringify([p.venue.trim().toLowerCase(), p.game, p.weekend]);
+const dayKey = (day) => JSON.stringify([p.venue.trim().toLowerCase(), p.game, day]);
+const flatKey = () => dayKey('everyday');
+const flatMode = () => flatKey() in db.prices;
+const priceKey = () => (flatMode() ? flatKey() : dayKey(p.weekend));
 // The research snapshot is read-only. Only the planner's local prices are editable.
 let catalogue, loading;
 const normal = (value) =>
@@ -164,7 +345,7 @@ const grades = [
   'Archive only · confirm pricing',
   'Confirm pricing',
 ];
-const cartKey = () => 'cart:' + priceKey();
+const cartKey = () => 'cart:' + dayKey(p.weekend);
 const termKey = () => 'terms:' + priceKey();
 function sourceLink(url, label) {
   return /^https:\/\//i.test(url || '')
@@ -444,6 +625,8 @@ function planner() {
  <label class="check"><input type="checkbox" id="weekend" ${p.weekend ? 'checked' : ''}> Weekend or public holiday</label>
  <div id="references"></div>
  <div class="row line">Players ${step('people', p.n, 'players')}</div>
+ <label class="check"><input id="everyday" type="checkbox"> Same player fee every day</label>
+ <small id="feeHint"></small>
  <label>Fee per player (R)<input inputmode="decimal" id="fee" aria-describedby="source override"></label>
  <small id="source"></small><small id="override" role="status"></small>
  <section id="travel">
@@ -466,9 +649,14 @@ function loadRate() {
   references();
   byId('cart').value = p.cart = db.prices[cartKey()] ?? '';
   const [fee, note] = rate();
+  byId('everyday').checked = flatMode();
+  byId('everyday').disabled = !p.venue.trim();
+  byId('feeHint').textContent = flatMode()
+    ? 'One fee for weekdays, weekends and holidays. Turn off to restore separate fees. Cart hire stays day-specific.'
+    : 'Edits apply to ' + (p.weekend ? 'weekends and public holidays.' : 'weekdays.');
   byId('fee').value = db.prices[priceKey()] ?? fee ?? '';
   byId('fee').placeholder = 'Enter fee';
-  byId('source').innerHTML = fee == null && priceKey() in db.prices ? '' : note;
+  byId('source').innerHTML = priceKey() in db.prices ? '' : note;
   byId('travel').hidden = main.querySelector('[data-a=use]').hidden = p.game >= 3;
   if (p.game < 3) updateFleet();
   bill();
@@ -480,7 +668,7 @@ function bill() {
     quote = r ? cents(p.cart) : 0;
   const saved = storageOK ? 'Saved on this device' : 'For this session only';
   byId('override').textContent =
-    priceKey() in db.prices && fee !== null
+    cents(db.prices[priceKey()]) !== null && fee !== null
       ? [saved, db.prices[termKey()]].filter(Boolean).join(' · ')
       : '';
   byId('cartStatus').textContent =
@@ -513,6 +701,7 @@ function bill() {
     p.venue.trim(),
     games[p.game],
     p.weekend ? 'Weekend / holiday' : 'Weekday',
+    flatMode() ? 'Same player fee every day' : '',
     db.prices[termKey()],
     plural(p.n, 'player') + ' × ' + money(fee),
     'Group total ' + money(total),
@@ -610,8 +799,10 @@ main.oninput = ({ target: t }) => {
   if (t.id.startsWith('name')) d.names[+t.id.slice(4)] = t.value;
   if (screen !== 'plan') return;
   if (t.id === 'fee' && p.venue.trim()) {
+    byId('source').textContent = '';
     if (t.value === '' || cents(t.value) !== null) delete db.prices[termKey()];
-    if (t.value === '') delete db.prices[priceKey()];
+    if (t.value === '' && flatMode()) db.prices[flatKey()] = '';
+    else if (t.value === '') delete db.prices[priceKey()];
     else if (cents(t.value) !== null) db.prices[priceKey()] = t.value;
   }
   if (t.id === 'cart') {
@@ -630,6 +821,17 @@ main.oninput = ({ target: t }) => {
 };
 main.onchange = ({ target: t }) => {
   const d = screen === 'plan' ? p : setup;
+  if (t.id === 'everyday') {
+    if (t.checked) {
+      db.prices[flatKey()] = cents(byId('fee').value) === null ? '' : byId('fee').value;
+    } else {
+      delete db.prices['terms:' + flatKey()];
+      delete db.prices[flatKey()];
+    }
+    save();
+    loadRate();
+    return;
+  }
   if (t.id === 'game') d.game = +t.value;
   if (screen === 'plan' && ['weekend', 'game'].includes(t.id)) {
     if (t.id === 'weekend') p.weekend = t.checked;

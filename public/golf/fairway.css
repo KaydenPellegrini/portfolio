@@ -534,3 +534,36 @@ dialog select {
 [data-a='resetRate'] {
   font-size: 14px;
 }
+.venueField .row input {
+  min-width: 0;
+  flex: 1;
+}
+#near {
+  flex: none;
+}
+#suggestions {
+  max-height: min(34vh, 285px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  margin: 6px 0;
+}
+#suggestions [role='option'] {
+  min-height: 48px;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--rule);
+}
+#suggestions [aria-selected='true'],
+#suggestions [role='option']:hover {
+  background: var(--lime);
+}
+#geoStatus:not(:empty),
+#credit {
+  margin-top: 8px;
+}
+#feeHint {
+  margin-top: -10px;
+}
