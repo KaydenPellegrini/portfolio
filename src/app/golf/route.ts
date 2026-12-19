@@ -15,6 +15,8 @@ export function GET(request: Request) {
 <main style="outline:none" tabindex="-1"></main>
 <div id="announcement" class="sr" role="status" aria-atomic="true"></div>
 <footer role="status">Saved in this browser only</footer>
+<script nonce="${nonce}" src="/golf/distance.js"></script>
+<script nonce="${nonce}" src="/golf/profile.js"></script>
 <script nonce="${nonce}" src="/golf/app.js"></script>
 </html>
 `, {
