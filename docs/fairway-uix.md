@@ -116,4 +116,8 @@ Install from /golf. In iPhone Safari use Share → Add to Home Screen → Open a
 
 ## Alchemist theme checks
 
-Desktop Chrome on the Vercel preview showed the guest home, a resumed two-player Mashie scorecard at 320 px and the planner at 320 and 390 px. Scoring and planning fit without horizontal page overflow. The first Home check revealed a minimum-size issue in the landscape at 320 px. The scene now has an explicit width. Physical iPhone Safari, installed mode and fresh email signup remain unverified.
+Desktop Chrome on the Vercel preview showed the guest home, a resumed two-player Mashie scorecard at 320 px and the planner at 320 and 390 px. Scoring and planning fit without horizontal page overflow. The first Home check revealed a minimum-size issue in the landscape at 320 px. After setting the width explicitly, the 320 px repeat check showed equal document and content widths (305 px excluding the scrollbar). Physical iPhone Safari, installed mode and fresh email signup remain unverified.
+
+## Email identity
+
+The standalone flag has a flat SVG Tiny PS variant at `/golf/bimi.svg` for the sending domain fairway.kayden.co.za. Hosting this file does not enable a mailbox avatar. BIMI requires an enforcing DMARC policy on the organizational and sending domains. Some mailbox providers require a mark certificate. Check the deployed file and DNS before publishing a BIMI record.
