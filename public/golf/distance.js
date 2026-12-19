@@ -78,17 +78,17 @@ window.fairwayDistance = async function ({venue, hole, game, catalogue, distance
       svg.append(el);
     };
     const line = coords.map(p=>p.join(',')).join(' ');
-    add('polyline',{points:line,fill:'none',stroke:'#8eab82','stroke-width':22,'stroke-linecap':'round','stroke-linejoin':'round'});
-    add('polyline',{points:line,fill:'none',stroke:'#426b52','stroke-width':1.5,'stroke-dasharray':'5 5'});
-    add('circle',{cx:coords[0][0],cy:coords[0][1],r:5,fill:'#123e32'});
-    add('circle',{cx:0,cy:0,r:10,fill:'#d8e99a',stroke:'#123e32','stroke-width':2});
+    add('polyline',{points:line,fill:'none',stroke:'#175846','stroke-width':22,'stroke-linecap':'round','stroke-linejoin':'round'});
+    add('polyline',{points:line,fill:'none',stroke:'#a9c4ac','stroke-width':1.5,'stroke-dasharray':'5 5'});
+    add('circle',{cx:coords[0][0],cy:coords[0][1],r:5,fill:'#c89041'});
+    add('circle',{cx:0,cy:0,r:10,fill:'#eabd72',stroke:'#c89041','stroke-width':2});
     const [tx,ty]=xy(target);
     if(here) {
-      add('line',{x1:here[0],y1:here[1],x2:tx,y2:ty,stroke:'#183c31','stroke-width':2,'stroke-dasharray':'4 4'});
-      add('circle',{cx:here[0],cy:here[1],r:Math.min(gps.accuracy,80),fill:'#123e3222'});
-      add('circle',{cx:here[0],cy:here[1],r:5,fill:'#123e32',stroke:'#fff','stroke-width':2});
+      add('line',{x1:here[0],y1:here[1],x2:tx,y2:ty,stroke:'#f3d49c','stroke-width':2,'stroke-dasharray':'4 4'});
+      add('circle',{cx:here[0],cy:here[1],r:Math.min(gps.accuracy,80),fill:'#eabd7222'});
+      add('circle',{cx:here[0],cy:here[1],r:5,fill:'#c89041',stroke:'#fff','stroke-width':2});
     }
-    add('circle',{cx:tx,cy:ty,r:5,fill:'#fff',stroke:'#123e32','stroke-width':2});
+    add('circle',{cx:tx,cy:ty,r:5,fill:'#fff',stroke:'#c89041','stroke-width':2});
     svg.onclick = e => {
       const p = svg.createSVGPoint(); p.x=e.clientX; p.y=e.clientY;
       const local = p.matrixTransform(svg.getScreenCTM().inverse());

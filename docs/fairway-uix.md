@@ -1,12 +1,12 @@
 # Fairway · A living yardage book
 
-One person keeps the scorecard and plans the outing for everyone. The course illustration belongs to Home. On the course, the next decision is the par or score. In the planner, it is the cost per person.
+One person keeps the scorecard and plans the outing for everyone. The Alchemist theme keeps the sunset landscape and star above the Fairway wordmark on Home. Four tiles open New Game, Plan a Game, the scorecard list and Account. Distance belongs to the active hole. The illustrated scene, icons and geometry use inline SVG and CSS with system fonts. On the course, the next decision is the par or score. In the planner, it is the cost per person.
 
 ## Flow and state
 
 - **Home** presents New Game, Plan a Game, Scorecards and a link back to Build Lab. The newest unfinished card gets the Resume action. New Game leaves older rounds available.
 - **New Game** accepts a listed or typed venue, Mashie 9, Golf 9 or Golf 18, and 1–12 players. Blank names get numbered labels. Mashie suggests par 3 and golf suggests par 4. Choose a par from 3–6 per hole.
-- **Play** shows nine numbered indicators per row. The outlined lime square is current, filled circles are recorded and dashed circles are unplayed. A recorded current hole has an inset bar. The strip is a read-only sequence with a text equivalent. Use Scorecard to jump.
+- **Play** shows nine numbered indicators per row. The gold-outlined square is current, filled circles are recorded and dashed circles are unplayed. A recorded current hole has an inset bar. The strip is a read-only sequence with a text equivalent. Use Scorecard to jump.
 - **Scoring** keeps buttons mounted. Null scores display the suggested par and stay out of totals. A plus or minus saves that player's value immediately, from 1–99. Changing par only changes suggestions. Confirm fills remaining nulls. A hole counts as recorded once all its scores exist, including when manually entered. Advancing updates one polite status with the hole and par.
 - **Review** allows corrections before and after finishing. Previous hole and earlier scorecard entries use a temporary edit position. Confirm returns to the original playing hole or the finished card. Reload retains the saved resume position. Jumping forward moves that position. Finish appears once every score is recorded.
 - **Plan a Game** keeps weekday and weekend/public holiday fees separate by venue and activity. Manual rates override the displayed reference. Clear and leave the field to restore it. Changing venue, activity or day recalls its own saved fee and cart quote. A missing cart quote stays blank. Setup carries the venue, game and group size into a round. Practice hides carts and round setup.
@@ -33,7 +33,7 @@ The same browser stores rounds, prices and planner state under `fairway.v1`. No 
 
 | Element | Treatment |
 | --- | --- |
-| Base | Warm paper #F7F5EB, ink #122E26, pine #123E32, muted lime #D8E99A |
+| Base | Obsidian #0B0D10, charcoal #14171B, ivory #F6EAD5, emerald #0F4D3A, gold #E3B773 |
 | Type | Georgia or serif headings, system sans controls and tabular figures |
 | Touch | 48 px buttons, 54 px primary action, visible keyboard focus and safe-area padding |
 | New Game from Home | 320 ms ease-out toward the flag, distant hills shift 6 px, foreground shifts 16 px left and 8 px down. Setup is interactive immediately through the fading overlay. |
@@ -96,7 +96,7 @@ Live course coverage and production authentication are not established until suc
 
 ### Provisioning status
 
-- Dedicated Supabase Fairway free-tier project (Frankfurt) provisioned; public signups initially disabled and site URL set to `https://www.kayden.co.za/golf`. The profile migration is applied. Transactional SQL checks with two synthetic authenticated identities confirmed owner-only read/insert/update and cross-account denial; changes rolled back. Supabase security advisor returned no findings at the time of the check. This is not a real-user browser login test.
+- Dedicated Supabase Fairway free-tier project (Frankfurt) provisioned; public signups enabled with email confirmation and site URL set to `https://www.kayden.co.za/golf`. The profile migration is applied. Transactional SQL checks with two synthetic authenticated identities confirmed owner-only read/insert/update and cross-account denial; changes rolled back. Supabase security advisor returned no findings at the time of the check. This is not a real-user browser login test.
 - The correct Vercel project (`portfolio-hcyi`) has the two public-by-design Supabase connection values configured for the feature branch preview only. No service-role credential is used. Production variables and merge remain pending.
 - Resend verified fairway.kayden.co.za. Supabase uses a sending-only key scoped to this domain. Invitation emails open a static `/golf` link. Confirmation and sign-in use eight-digit codes with a 600-second lifetime. No session credential is required in the URL.
 
