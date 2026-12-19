@@ -73,8 +73,8 @@ const hero = `<svg class="course" viewBox="0 0 800 400" preserveAspectRatio="xMi
 </defs>
 <path fill="url(#sky)" d="M0 0h800v400H0z"/>
 <g class="hills">
- <ellipse cx="588" cy="260" rx="250" ry="148" fill="url(#sunset)"/>
- <circle cx="588" cy="262" r="41" fill="#ffdda0"/>
+ <ellipse cx="421" cy="254" rx="250" ry="148" fill="url(#sunset)"/>
+ <circle cx="421" cy="254" r="41" fill="#ffdda0"/>
  <path fill="#52453b" d="M-15 240L155 215 247 247 312 230 425 275 512 254 550 265 606 279 736 243 830 255V410H-15Z"/>
  <path fill="url(#ridge)" stroke="#947650" d="M-15 190L60 220 97 211 138 206 205 179 250 203 274 201 332 243 400 268 438 270 505 255 563 278 630 288 720 264 764 260 830 234V420H-15Z"/>
  <path fill="#15191c" d="M-15 210L80 232 205 179 139 222 195 208 153 231 298 272 355 291 405 322H-15Z"/>
@@ -84,8 +84,10 @@ const hero = `<svg class="course" viewBox="0 0 800 400" preserveAspectRatio="xMi
 <path fill="#101715" d="M0 319Q175 344 417 325T800 309V400H0Z"/>
 <path fill="url(#turf)" stroke="url(#edge)" stroke-width="2" d="M36 395Q438 298 827 308L829 402H36Z"/>
 <ellipse cx="567" cy="336" rx="119" ry="6" fill="#ac9954" opacity=".28"/>
-<path stroke="#f2d499" stroke-width="3" d="M568 336V264"/>
-<path fill="#ffe2ab" d="M568 264C585 253 597 277 613 271Q602 288 569 281Z"/>
+<path stroke="#0b0d10" stroke-width="8" d="M568 336V253"/>
+<path stroke="#f8e2b6" stroke-width="4" d="M568 336V253"/>
+<path fill="#ffedc9" stroke="#0b0d10" stroke-width="3" stroke-linejoin="round"
+ d="M566 251C587 236 602 266 624 258Q610 282 566 274Z"/>
 <g class="rough">
  <path fill="#0b1111" d="M-10 311Q125 330 411 370Q581 360 835 317V420H-10Z"/>
  <path stroke="#6a542f" fill="#0b0d10" d="M-10 396Q220 322 457 374T836 349V430H-10Z"/>
