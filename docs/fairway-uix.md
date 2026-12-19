@@ -72,7 +72,7 @@ Chromium checks used a simulated Edenvale location, permission denial, free-text
 
 Guest mode stays independent and uses the original `fairway.v1` data. Account is on Home; the group still needs only one scorekeeper. Accounts are invite-only, with email codes rather than app-managed passwords. A configured Supabase project is required before the Account button can sign anyone in. The server uses short-lived access and refresh cookies, scoped to the same-origin account endpoint, and owner-only database policies. The browser keeps a separate local pending snapshot per authenticated account to protect score entry from intermittent connectivity. The guest copy is never silently uploaded; an empty account can explicitly import a copy. Profile fees remain personal, not public directory edits. Saving is asynchronous; a revision conflict stops overwrites and asks which complete snapshot to retain. It is not a concurrent editing system. Sign-out requires pending changes to be synced or resolved. Browser storage is not an encrypted vault; use a trusted device.
 
-### Operator setup (required, not provisioned)
+### Operator setup (partially provisioned; production disabled)
 
 1. Create a dedicated Supabase project; disable public signup in Authentication settings. Configure email delivery for actual invited users (custom SMTP as required), and set the email magic-link template to show the OTP token. Create or invite approved users only. Do not put a service-role key in the app.
 2. Apply [profile.sql](fairway/profile.sql) via the SQL editor. It grants authenticated read/insert/update only and checks ownership via `auth.uid()`. Verify with two real users before enabling production.
@@ -90,6 +90,12 @@ Live course coverage and production authentication are not established until suc
 ### Release checks for the profile/map branch
 
 - Repository ESLint and production Next.js build passed. HTTP smoke checks returned 200 for the portfolio homepage, Build Lab, Fairway, both new client scripts, CSS and the unconfigured account endpoint. The route nonce matched its CSP and geolocation was scoped to Fairway. The unavailable-layout endpoint returned an empty list for a venue without a boundary, invalid venue input returned 400, and the live Huddle Park map request returned 503 (upstream unreachable). The trace includes the venue index.
-- Browser script is included at `scripts/fairway-profile-smoke.py`; it could not execute here because the installed Chromium launcher points to a missing browser binary. The remote browser also refused the local connection. Earlier browser checks above describe the previous release only. No real OTP, row isolation, GPS, physical iPhone Safari or live hole mapping was verified in this release. Keep the branch unmerged until those are tested.
+- Browser script is included at `scripts/fairway-profile-smoke.py`; it could not execute here because the installed Chromium launcher points to a missing browser binary. The remote browser also refused the local connection. Earlier browser checks above describe the previous release only. No real OTP, actual authenticated browser sessions, physical GPS, physical iPhone Safari or live hole mapping was verified in this release. Keep the branch unmerged until those are tested.
 
 - Node fixture test `node scripts/fairway-profile-unit.mjs` passed: restored a private profile, saved a revision, retained an unsynced conflicting copy, preserved the original guest key. This checks controller behavior, not real authentication or access control.
+
+### Provisioning status
+
+- Dedicated Supabase Fairway free-tier project (Frankfurt) provisioned; public signups disabled and site URL set to `https://www.kayden.co.za/golf`. The profile migration is applied. Transactional SQL checks with two synthetic authenticated identities confirmed owner-only read/insert/update and cross-account denial; changes rolled back. Supabase security advisor returned no findings at the time of the check. This is not a real-user browser login test.
+- The correct Vercel project (`portfolio-hcyi`) has the two public-by-design Supabase connection values configured for the feature branch preview only. No service-role credential is used. Production variables and merge remain pending.
+- Custom SMTP is required for external invitees and editing the OTP email template; default Supabase mail does not support this rollout. Do not mark authentication ready until SMTP, OTP template, actual invited-user sign-in and cross-account browser tests succeed.
