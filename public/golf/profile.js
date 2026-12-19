@@ -58,8 +58,8 @@ window.fairwayProfile = function ({apply, snapshot, empty, status}) {
       record=local.data; pending=true;
       conflict=local.revision!==remote.revision;
       revision=local.revision;
-    }else if(allowImport&&!remote.data&&(guest.rounds.length||Object.keys(guest.prices).length)&&
-      confirm('Copy your existing browser scorecards and saved prices into this private account? The browser copy will remain.')){
+    }else if(allowImport&&!remote.data&&(guest.rounds.length||guest.outings?.length||Object.keys(guest.rangeRates||{}).length||Object.keys(guest.prices).length)&&
+      confirm('Copy your existing browser scorecards, outings, payments and saved prices into this private account? The browser copy will remain.')){
       record=JSON.parse(JSON.stringify(guest));pending=true;
     }
     write(marker,user.id); cache(); apply(JSON.parse(JSON.stringify(record)));
@@ -100,7 +100,7 @@ window.fairwayProfile = function ({apply, snapshot, empty, status}) {
         if(conflict){
           const info=document.createElement('p');info.textContent='Another device changed this account. Your local scores are still here. Choose which complete copy to keep; the other copy will not be merged.';body.append(info);
           button('Keep this device’s copy',async()=>{
-            if(!confirm('Replace the cloud scorecards and saved prices with this device’s copy?'))return;
+            if(!confirm('Replace the cloud scorecards, outings, payments and saved prices with this device’s copy?'))return;
             const remote=await api();if(remote.user?.id!==user.id)throw Error('Sign in again.');
             revision=remote.revision;conflict=false;pending=true;cache();await flush();await display();
           });
@@ -125,7 +125,7 @@ window.fairwayProfile = function ({apply, snapshot, empty, status}) {
       if(remote.user){enter(remote,true);dialog.close();return;}
       if(!remote.available){message.textContent='Accounts are unavailable here. You can still use Fairway as a guest.';return;}
       const form=document.createElement('form');
-      form.innerHTML='<p><strong>Sign in or sign up</strong><br>Verify your email to sync scorecards and prices. New here? We’ll create your account automatically.</p><label>Email<input required type="email" maxlength="254" autocomplete="email"></label><label data-code hidden>Code<input inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}"></label><button class="primary">Send code</button>';
+      form.innerHTML='<p><strong>Sign in or sign up</strong><br>Verify your email to sync scorecards, outings and prices. New here? We’ll create your account automatically.</p><label>Email<input required type="email" maxlength="254" autocomplete="email"></label><label data-code hidden>Code<input inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}"></label><button class="primary">Send code</button>';
       body.append(form);
       const [email,code]=form.querySelectorAll('input'), submit=form.querySelector('button');
       let sent=false;

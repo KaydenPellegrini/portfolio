@@ -7,7 +7,6 @@ const esc = (s) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-const money = (c) => 'R' + (c / 100).toFixed(2);
 const venues = ['Huddle Park', 'Golf Village Gilloolys', 'Glendower Golf Club'];
 const games = [
   'Mashie · 9 holes',
@@ -475,7 +474,7 @@ async function browse() {
 }
 function savedAt(name) {
   const prefix = JSON.stringify([name.trim().toLowerCase()]).slice(0, -1) + ',';
-  return Object.keys(db.prices).some((k) => k.startsWith(prefix) || k.startsWith('cart:' + prefix));
+  return Object.keys(db.rangeRates||{}).some(k=>k.startsWith(prefix)) || Object.keys(db.prices).some((k) => k.startsWith(prefix) || k.startsWith('cart:' + prefix));
 }
 function venueRecord() {
   return catalogue?.venues.find((v) => v.name.toLowerCase() === p.venue.trim().toLowerCase());
@@ -484,7 +483,7 @@ function candidate(rate) {
   // Do not turn group packages, unspecified rounds or cart quotes into green fees.
   const terms = rate.terms || '';
   if ((p.weekend && /weekday/i.test(terms)) || (!p.weekend && /weekend/i.test(terms))) return;
-  if (p.game === 3 && rate.unit === 'Range') return rate.price;
+
   if (p.game === 0 && rate.unit === 'Mashie' && !/\b18\b/.test(terms)) return rate.price;
   if (!rate.unit) return p.game === 1 ? rate.nine : p.game === 2 ? rate.eighteen : undefined;
 }
@@ -509,7 +508,12 @@ function references() {
             .filter(([, n]) => n != null)
             .map(([l, n]) => l + ' R' + n);
       const amount = candidate(r);
-      return `<div class="offer"><b>${esc(fees.join(' · '))}</b><small>${esc(r.terms)} · ${sourceLink(r.url, r.tier)}</small>
+      const unit = r.unit==='Range' ? outing.unit(r.terms) : null;
+      const rangeLabel = unit?.kind==='unknown'?' · Confirm pricing unit':unit?.kind==='bucket'&&!unit.size?' · Confirm ball count':'';
+      const addRange = unit && unit.kind!=='unknown' && p.game===3 &&
+        !(p.weekend?/weekday/i:/weekend/i).test(r.terms);
+      return `<div class="offer"><b>${esc(fees.join(' · ') + rangeLabel)}</b><small>${esc(r.terms)} · ${sourceLink(r.url, r.tier)}</small>
+   ${addRange ? btn('rangeOffer:'+i,unit.kind==='bucket'?'Add bucket':'Add unlimited access','wide'):''}
    ${amount != null ? btn('apply:' + i, 'Save R' + amount + ' per player', 'wide') : ''}</div>`;
     })
     .join('');
@@ -548,200 +552,11 @@ function references() {
  </details>`;
 }
 
-function rate() {
-  const place = p.venue.trim().toLowerCase();
-  if (place === 'huddle park')
-    return [
-      [p.weekend ? 60 : 50, null, null, 30, 0, 0][p.game],
-      p.game >= 4
-        ? 'Player reported · confirm access'
-        : '<a href="https://huddlepark.com/golf.html" target="_blank" rel="noopener">Huddle Park rates</a> · checked 17 Dec 2026. Confirm before booking.' +
-          (p.game === 3 ? ' Per bucket.' : ''),
-    ];
-  if (place === venues[1].toLowerCase() && p.game === 3)
-    return [
-      269,
-      'Adult day pass · operator snapshot 18 Dec 2026. See rates for age discounts. Earlier player report R250.',
-    ];
-  return [null, 'Enter a quote from the venue.'];
-}
-const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const byId = (id) => document.getElementById(id);
 function animate(el, frames, duration = 160) {
   if (!motion.matches) el?.animate?.(frames, { duration, easing: 'ease-out' });
 }
-function cents(value) {
-  const match = /^(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(String(value).trim());
-  return match ? Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0')) : null;
-}
-function split(n, r, fee, quote) {
-  const carts = Math.ceil(r / 2),
-    hire = carts * quote;
-  const share = r ? Math.floor(hire / r) : 0,
-    extra = r ? hire % r : 0;
-  return { carts, hire, extra, each: fee + share, total: n * fee + hire };
-}
-const walker =
-  '<svg width="21" height="32" viewBox="0 0 24 36"><circle cx="14" cy="5" r="4" fill="currentColor"/><path d="M4 18l3-6 6-2 4 7 5 1M13 10l-3 11 7 5 1 7M10 21l-3 7-5 5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
-function cartIcon(count) {
-  const seat = (
-    x,
-  ) => `<g transform="translate(${x} 0)"><rect x="-8" y="13" width="16" height="17" rx="4" stroke="currentColor" stroke-dasharray="2 2" fill="none"/>
- <g class="occupant"><circle cy="17" r="4"/><path d="M-7 29v-2a7 6 0 0114 0v2Z"/></g></g>`;
-  return `<svg width="57" height="48" viewBox="0 0 58 49" fill="currentColor" class="cart" data-count="${count}">
- <path d="M2 9Q2 3 9 3H49Q56 3 56 9ZM6 9h3v23H6zm43 0h3v23h-3zM7 38h9v9H7zm35 0h9v9h-9z"/>
- ${seat(19)}${seat(39)}
- <rect x="3" y="31" width="52" height="11" rx="4"/><path d="M8 35h7m28 0h7" stroke="var(--base)" stroke-width="3"/></svg>`;
-}
-function updateFleet() {
-  const fleet = byId('fleet'),
-    r = p.riders,
-    c = Math.ceil(r / 2),
-    w = p.n - r;
-  const previous = Number(fleet.dataset.riders ?? r);
-  const carts = byId('carts');
-  while (carts.childElementCount > c) {
-    const removed = carts.lastElementChild;
-    // Keep the departing icon out of layout and the accessible seat count.
-    const box = removed.getBoundingClientRect();
-    removed.remove();
-    if (!motion.matches && removed.animate && box.width) {
-      removed.setAttribute('aria-hidden', 'true');
-      removed.classList.remove('cart');
-      removed.style.cssText = `position:absolute;pointer-events:none;left:${box.left + scrollX}px;top:${box.top + scrollY}px`;
-      document.body.append(removed);
-      const fade = removed.animate([{ opacity: 0.5 }, { opacity: 0, transform: 'translateY(3px)' }], {
-        duration: 120,
-      });
-      fade.onfinish = fade.oncancel = () => removed.remove();
-    }
-  }
-  for (let i = 0; i < c; i++) {
-    const count = Math.min(2, r - i * 2);
-    let cart = carts.children[i];
-    if (!cart) {
-      carts.insertAdjacentHTML('beforeend', cartIcon(count));
-      cart = carts.lastElementChild;
-      if (previous !== r)
-        animate(cart, [
-          { opacity: 0.3, transform: 'translateY(4px)' },
-          { opacity: 1, transform: 'none' },
-        ]);
-    } else if (+cart.dataset.count !== count) {
-      cart.dataset.count = count;
-      animate(cart.querySelectorAll('.occupant')[1], [{ opacity: 2 - count }, { opacity: count - 1 }]);
-    }
-  }
-  fleet.dataset.riders = r;
-  byId('walkers').innerHTML = w ? walker + ' × ' + w : '';
-  byId('fleetText').textContent = [plural(r, 'rider'), plural(c, 'cart'), plural(w, 'walker')].join(
-    ' · ',
-  );
-  byId('quote').hidden = !r;
-}
-function planner() {
-  screen = 'plan';
-  show(
-    back +
-      '<h1>Plan a Game</h1>' +
-      field(p, true) +
-      `
- <label class="check"><input type="checkbox" id="weekend" ${p.weekend ? 'checked' : ''}> Weekend or public holiday</label>
- <div id="references"></div>
- <div class="row line">Players ${step('people', p.n, 'players')}</div>
- <label class="check"><input id="everyday" type="checkbox"> Same player fee every day</label>
- <small id="feeHint"></small>
- <label>Fee per player (R)<input inputmode="decimal" id="fee" aria-describedby="source override"></label>
- <small id="source"></small><small id="override" role="status"></small>
- <section id="travel">
- <div class="row line">Cart riders ${step('riders', p.riders, 'cart riders')}</div>
- <div id="fleet" aria-hidden="true"><div id="carts"></div><div id="walkers"></div></div>
- <b id="fleetText"></b>
- <label id="quote">Price per two-seat cart (R)<input inputmode="decimal" id="cart" placeholder="Enter quote" value="${esc(p.cart)}"></label>
- </section>
- <small id="cartStatus"></small>
- ${btn('resetRate', 'Reset saved prices for this game', 'link')}
- <section class="panel" id="bill"  aria-live="polite"></section>` +
-      btn('use', 'Set up this round →', 'primary'),
-  );
-  if (p.venue.trim() && cents(p.cart) !== null && !(cartKey() in db.prices))
-    db.prices[cartKey()] = p.cart;
-  loadRate();
-  fetchVenues();
-}
-function loadRate() {
-  references();
-  byId('cart').value = p.cart = db.prices[cartKey()] ?? '';
-  const [fee, note] = rate();
-  byId('everyday').checked = flatMode();
-  byId('everyday').disabled = !p.venue.trim();
-  byId('feeHint').textContent = flatMode()
-    ? 'One fee for weekdays, weekends and holidays. Turn off to restore separate fees. Cart hire stays day-specific.'
-    : 'Edits apply to ' + (p.weekend ? 'weekends and public holidays.' : 'weekdays.');
-  byId('fee').value = db.prices[priceKey()] ?? fee ?? '';
-  byId('fee').placeholder = 'Enter fee';
-  byId('source').innerHTML = priceKey() in db.prices ? '' : note;
-  byId('travel').hidden = main.querySelector('[data-a=use]').hidden = p.game >= 3;
-  if (p.game < 3) updateFleet();
-  bill();
-}
-let breakdown = '';
-function bill() {
-  const r = p.game < 3 ? p.riders : 0,
-    fee = cents(byId('fee').value),
-    quote = r ? cents(p.cart) : 0;
-  const saved = storageOK ? 'Saved on this device' : 'For this session only';
-  byId('override').textContent =
-    cents(db.prices[priceKey()]) !== null && fee !== null
-      ? [saved, db.prices[termKey()]].filter(Boolean).join(' · ')
-      : '';
-  byId('cartStatus').textContent =
-    r && cartKey() in db.prices && quote !== null ? 'Cart · ' + saved : '';
-  main.querySelector('[data-a=resetRate]').hidden = !(priceKey() in db.prices || cartKey() in db.prices);
-  const el = byId('bill');
-  if (!p.venue.trim() || fee === null || quote === null) {
-    el.textContent = !p.venue.trim()
-      ? 'Choose or enter a venue.'
-      : fee === null
-        ? 'Enter a fee per player, including 0 for free.'
-        : 'Enter the price per cart to split the hire.';
-    return;
-  }
-  const { carts, hire, extra, each, total } = split(p.n, r, fee, quote);
-  const rows = [];
-  if (r)
-    rows.push(
-      [plural(carts, 'cart') + ' × ' + money(quote), hire],
-      [plural(r - extra, 'rider') + ' · each', each],
-    );
-  if (extra) rows.push([plural(extra, 'rider') + ' · each', each + 1]);
-  if (p.n > r) rows.push([plural(p.n - r, p.game < 3 ? 'walker' : 'player') + ' · each', fee]);
-  const note = extra
-    ? plural(extra, 'rider') +
-      (extra === 1 ? ' pays' : ' pay') +
-      ' 1c more so the split matches the exact hire.'
-    : '';
-  breakdown = [
-    p.venue.trim(),
-    games[p.game],
-    p.weekend ? 'Weekend / holiday' : 'Weekday',
-    flatMode() ? 'Same player fee every day' : '',
-    db.prices[termKey()],
-    plural(p.n, 'player') + ' × ' + money(fee),
-    'Group total ' + money(total),
-    ...rows.map(([l, v]) => l + '  ' + money(v)),
-    note,
-  ]
-    .filter(Boolean)
-    .join('\n');
-  el.innerHTML =
-    `<small>Group total · ${plural(p.n, 'player')}</small><div class="amount">${money(total)}</div>` +
-    rows.map(([l, v]) => `<div class="row line"><span>${l}</span><b>${money(v)}</b></div>`).join('') +
-    `<small>${note}</small>` +
-    btn('copy', 'Copy breakdown', 'wide');
-}
-
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 const total = (j) => sum(round.holes.map((h) => h.s[j] || 0));
 // Only the round cursor persists. A correction never replaces the resume point.
@@ -820,9 +635,15 @@ function card() {
 }
 main.oninput = ({ target: t }) => {
   const d = screen === 'plan' ? p : setup;
+  if (screen==='plan' && t.dataset.plan) return window.FairwayPlanner.changePlan(t);
   if (t.id === 'venue') d.venue = t.value;
   if (t.id.startsWith('name')) d.names[+t.id.slice(4)] = t.value;
   if (screen !== 'plan') return;
+  if(t.id==='fee') {
+    p.fee=t.value;
+    p.terms='';
+    p.personal=cents(t.value)!==null;
+  }
   if (t.id === 'fee' && p.venue.trim()) {
     byId('source').textContent = '';
     if (t.value === '' || cents(t.value) !== null) delete db.prices[termKey()];
@@ -838,7 +659,7 @@ main.oninput = ({ target: t }) => {
     }
   }
   if (t.id === 'venue') {
-    byId('cart').value = p.cart = '';
+    p.ranges=[];
     loadRate();
   }
   save();
@@ -853,16 +674,16 @@ main.onchange = ({ target: t }) => {
       delete db.prices['terms:' + flatKey()];
       delete db.prices[flatKey()];
     }
-    save();
     loadRate();
+    save();
     return;
   }
   if (t.id === 'game') d.game = +t.value;
   if (screen === 'plan' && ['weekend', 'game'].includes(t.id)) {
     if (t.id === 'weekend') p.weekend = t.checked;
-    byId('cart').value = p.cart = '';
-    save();
+    p.ranges=[];
     loadRate();
+    save();
   }
   if (t.id === 'fee' && !t.value) loadRate();
 };
@@ -873,6 +694,7 @@ document.addEventListener('click', async (e) => {
   const [a, x, y] = b.dataset.a.split(':'),
     n = Number(x);
   const h = round?.holes[cursor];
+  if (['plan','outings','payments'].includes(screen) && window.FairwayPlanner.handleOuting(a,x,y,b)) return;
   switch (a) {
     case 'history':
       byId('history').focus({preventScroll:true});
@@ -889,16 +711,16 @@ document.addEventListener('click', async (e) => {
       if (price == null) return;
       db.prices[priceKey()] = String(price);
       db.prices[termKey()] = row.terms + ' · ' + row.tier + ' · ' + catalogue.asOf;
-      save();
       loadRate();
+      save();
       byId('fee').focus();
       return;
     }
     case 'resetRate':
       for (const k of [priceKey(), termKey(), cartKey()]) delete db.prices[k];
       p.cart = '';
-      save();
       loadRate();
+      save();
       return;
     case 'home':
       return home();
@@ -906,7 +728,7 @@ document.addEventListener('click', async (e) => {
     case 'use':
       setup =
         a === 'use'
-          ? { ...p, names: [] }
+          ? {venue:p.venue,game:p.game,n:attendees().length,names:attendees().map(person)}
           : { venue: db.rounds[0]?.venue || venues[0], game: db.rounds[0]?.game ?? 0, n: 1, names: [] };
       return a === 'new' ? beginSetup() : prepare();
     case 'count':
@@ -914,25 +736,6 @@ document.addEventListener('click', async (e) => {
       return prepare(false);
     case 'plan':
       return planner();
-    case 'people':
-    case 'riders':
-      if (a === 'people') p.n = clamp(p.n + n, 12, 1);
-      p.riders = clamp(p.riders + (a === 'riders' ? n : 0), p.n);
-      main.querySelector('[data-a="people:1"]').previousElementSibling.textContent = p.n;
-      main.querySelector('[data-a="riders:1"]').previousElementSibling.textContent = p.riders;
-      save();
-      updateFleet();
-      return bill();
-    case 'copy': {
-      try {
-        await navigator.clipboard.writeText(breakdown);
-        b.textContent = 'Copied';
-      } catch {
-        window.prompt('Copy outing details', breakdown);
-      }
-      return;
-    }
-
     case 'start': {
       if (!setup.venue.trim()) {
         byId('venue').value = '';
