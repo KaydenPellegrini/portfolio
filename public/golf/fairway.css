@@ -567,3 +567,20 @@ dialog select {
 #feeHint {
   margin-top: -10px;
 }
+
+.hole-map {
+  width: 100%;
+  height: min(44vh, 350px);
+  background: #e4eadb;
+  border-radius: 14px;
+  display: block;
+  cursor: crosshair;
+}
+.distance-result {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  margin-block: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.profile-bar { margin-bottom: 8px; }
