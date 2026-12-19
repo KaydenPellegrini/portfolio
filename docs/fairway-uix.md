@@ -113,3 +113,7 @@ Desktop Chrome on the Vercel preview removed synthetic access/refresh fragments,
 ## Home Screen
 
 Install from /golf. In iPhone Safari use Share → Add to Home Screen → Open as Web App → Add. The standalone window launches /golf with a Fairway flag icon. The portfolio homepage has no Fairway manifest. Guest data belongs to the current browser or installed app and may be separate. Use a verified account to move between them. Network access is required to launch and sync. No service worker caches credentials or responses. The PNGs are square renders of public/golf/flag.svg at 180, 192 and 512 pixels.
+
+## Alchemist theme checks
+
+Desktop Chrome on the Vercel preview showed the guest home, a resumed two-player Mashie scorecard at 320 px and the planner at 320 and 390 px. Scoring and planning fit without horizontal page overflow. The first Home check revealed a minimum-size issue in the landscape at 320 px. The scene now has an explicit width. Physical iPhone Safari, installed mode and fresh email signup remain unverified.

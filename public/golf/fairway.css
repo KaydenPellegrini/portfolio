@@ -585,8 +585,9 @@ body[data-screen='home'] main {
   position: relative;
   isolation: isolate;
   margin: 0 -10px 12px;
+  width: calc(100% + 20px);
   aspect-ratio: 2;
-  min-height: 170px;
+  min-height: 160px;
 }
 .hero svg {
   position: absolute;
