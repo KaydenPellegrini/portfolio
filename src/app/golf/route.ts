@@ -38,6 +38,8 @@ export function GET(request: Request) {
 <footer role="status">Saved in this browser only</footer>
 <script nonce="${nonce}" src="/golf/distance.js"></script>
 <script nonce="${nonce}" src="/golf/profile.js"></script>
+<script nonce="${nonce}" src="/golf/outing.js"></script>
+<script nonce="${nonce}" src="/golf/planner.js"></script>
 <script nonce="${nonce}" src="/golf/app.js"></script>
 </html>
 `, {

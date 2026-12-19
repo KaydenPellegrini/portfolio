@@ -31,10 +31,13 @@ const p = context.window.fairwayProfile({
 await p.restore();
 assert(p.active());
 assert.equal(JSON.stringify(applied), JSON.stringify(initial));
-p.save({...initial, rounds: [{i:1}]});
+p.save({...initial, rounds: [{i:1}], outings: [{id:'test',paid:{0:1234}}]});
 await new Promise(r => setTimeout(r, 500));
 assert.equal(revision, 1);
 assert.equal(data.rounds[0].i, 1);
+assert.equal(data.outings[0].paid[0], 1234);
+await p.restore();
+assert.equal(applied.outings[0].paid[0], 1234);
 assert.equal(status, 'Saved to your account');
 revision++;
 p.save({...initial, rounds: [{i:2}]});

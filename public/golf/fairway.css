@@ -699,3 +699,48 @@ body[data-screen='home'] main {
     font-size: 36px;
   }
 }
+
+/* Planner allocations and saved receipts */
+.allocation summary {
+  min-height: 48px;
+  padding-block: 13px;
+  cursor: pointer;
+  color: var(--gold);
+}
+.purchase {
+  border-block-start: 1px solid var(--rule);
+  padding-block: 12px;
+}
+.purchase fieldset {
+  margin: 12px 0;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  min-width: 0;
+}
+.purchase .check {
+  margin: 0;
+}
+.add-lines {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.add-lines button {
+  flex: auto;
+  padding-inline: 6px;
+  font-size: 14px;
+}
+.receipt {
+  white-space: pre-line;
+  line-height: 1.65;
+}
+#bill .line button {
+  margin: 4px 4px 4px 0;
+}
+#bill .amount {
+  font-size: clamp(22px, 6vw, 30px);
+}
+#seatList select, .allocation select, input[type='date'] {
+  min-width: 0;
+}
