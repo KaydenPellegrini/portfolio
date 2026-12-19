@@ -80,9 +80,9 @@ export async function POST(req:NextRequest) {
       const email=typeof b.email==='string'?b.email.trim().toLowerCase():''
       if(email.length>254||!/^\S+@\S+\.\S+$/.test(email))return json({error:'Enter a valid email address.'},400)
       if(b.action==='send'){
-        const r=await call('/auth/v1/otp','POST',{email,create_user:false})
+        const r=await call('/auth/v1/otp','POST',{email,create_user:true})
         if(r.status===429)return json({error:'Please wait before sending another code.'},429)
-        if(r.status>=500)throw Error('Auth unavailable')
+        if(!r.ok)throw Error('Auth unavailable')
         return json({ok:true})
       }
       if(typeof b.code!=='string'||!/^\d{6,8}$/.test(b.code))return json({error:'Enter the code from your email.'},400)

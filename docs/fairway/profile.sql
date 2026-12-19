@@ -1,4 +1,4 @@
--- Run once in a dedicated Supabase project. Disable public user signups.
+-- Run once in a dedicated Supabase project. Require email confirmation for public signup.
 create table if not exists public.fairway_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   revision bigint not null check (revision > 0),

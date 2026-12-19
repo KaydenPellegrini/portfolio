@@ -123,9 +123,9 @@ window.fairwayProfile = function ({apply, snapshot, empty, status}) {
       const remote=await api(); if(!dialog.open)return;
       message.textContent='';
       if(remote.user){enter(remote,true);dialog.close();return;}
-      if(!remote.available){message.textContent='Invite-only accounts are not enabled on this site yet. You can still use Fairway as a guest.';return;}
+      if(!remote.available){message.textContent='Accounts are unavailable here. You can still use Fairway as a guest.';return;}
       const form=document.createElement('form');
-      form.innerHTML='<p>Invite-only access. Enter your approved email to receive a sign-in code.</p><label>Email<input required type="email" maxlength="254" autocomplete="email"></label><label data-code hidden>Code<input inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}"></label><button class="primary">Send code</button>';
+      form.innerHTML='<p><strong>Sign in or sign up</strong><br>Verify your email to sync scorecards and prices. New here? We’ll create your account automatically.</p><label>Email<input required type="email" maxlength="254" autocomplete="email"></label><label data-code hidden>Code<input inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}"></label><button class="primary">Send code</button>';
       body.append(form);
       const [email,code]=form.querySelectorAll('input'), submit=form.querySelector('button');
       let sent=false;
@@ -134,14 +134,15 @@ window.fairwayProfile = function ({apply, snapshot, empty, status}) {
         try{
           if(!sent){
             await api({action:'send',email:email.value});
-            sent=true;email.readOnly=true;form.querySelector('[data-code]').hidden=false;code.required=true;submit.textContent='Sign in';code.focus();
-            message.textContent='If this email is invited, a code will arrive shortly.';
+            sent=true;restart.hidden=false;email.readOnly=true;form.querySelector('[data-code]').hidden=false;code.required=true;submit.textContent='Verify code';code.focus();
+            message.textContent='Check your inbox for an 8-digit code. It expires in 10 minutes.';
           }else{
             const result=await api({action:'verify',email:email.value,code:code.value});if(dialog.open){enter(result,true);dialog.close();}
           }
         }catch(e){message.textContent=e.message||'Sign-in failed.';}finally{submit.disabled=false;}
       };
-      button('Start over',display);
+      const restart=button('Start over',display);
+      restart.hidden=true;
     }
     try{await display();}catch(e){message.textContent=e.message||'Account unavailable';}
   }

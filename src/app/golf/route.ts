@@ -24,6 +24,12 @@ export function GET(request: Request) {
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#123e32">
+<link rel="manifest" href="/golf/fairway.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/golf/icon-180.png">
+<link rel="icon" type="image/png" href="/golf/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fairway">
 <title>Fairway · Golf scorecard & planner</title>
 <link rel="stylesheet" href="/golf/fairway.css">
 <header><button id="brand" data-a="home">⚐ Fairway</button><a href="/showcase" target="_top">Build Lab →</a></header>
