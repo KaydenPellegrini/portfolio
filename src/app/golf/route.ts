@@ -7,6 +7,21 @@ export function GET(request: Request) {
   return new Response(`<!doctype html>
 <html lang="en-ZA">
 <meta charset="utf-8">
+<script nonce="${nonce}">
+  // Discard legacy auth redirects before any assets or app scripts run.
+  (() => {
+    function clearAuthRedirect() {
+      const url = new URL(location.href)
+      const fragment = new URLSearchParams(url.hash.slice(1))
+      const keys = ['access_token', 'refresh_token', 'provider_token', 'provider_refresh_token', 'token_hash', 'token', 'code']
+      if (!keys.some(key => fragment.has(key) || url.searchParams.has(key))) return
+      history.replaceState(history.state, '', url.pathname)
+    }
+    clearAuthRedirect()
+    addEventListener('hashchange', clearAuthRedirect)
+    addEventListener('pageshow', clearAuthRedirect)
+  })()
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#123e32">
 <title>Fairway · Golf scorecard & planner</title>
@@ -22,6 +37,7 @@ export function GET(request: Request) {
 `, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
+      'Referrer-Policy': 'no-referrer',
       'Cache-Control': 'private, no-store',
     },
   })
