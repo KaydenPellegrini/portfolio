@@ -17,11 +17,12 @@ const games = [
   'Putting practice',
   'Chipping practice',
 ];
-let db = {
+const fresh = () => ({
   rounds: [],
   prices: {},
   plan: { venue: venues[0], game: 0, n: 4, weekend: false, riders: 0, cart: '', names: [] },
-};
+});
+let db = fresh();
 let storageOK = true;
 function warning() {
   storageOK = false;
@@ -33,13 +34,15 @@ try {
   warning();
 }
 function save() {
+  if (profile.save(db)) return;
   try {
     localStorage.setItem(key, JSON.stringify(db));
   } catch {
     warning();
   }
 }
-const p = db.plan;
+let guest = db;
+let p = db.plan;
 let round, screen, setup;
 const btn = (a, t, c = '') => `<button class="${c}" data-a="${a}">${t}</button>`;
 const item = (a, t, s) => btn(a, `<div>${esc(t)}<small>${esc(s)}</small></div>`, 'item row');
@@ -116,7 +119,7 @@ function beginSetup() {
 function home() {
   screen = 'home';
   const active = db.rounds.findIndex((r) => !r.done);
-  show(`<section class="hero">${hero}<span class="eyebrow">Yardage book</span><h1>${active < 0 ? 'Ready to<br>tee off?' : 'Back on<br>course.'}</h1>
+  show(`<div class="row profile-bar"><small>${profile.active() ? 'Private profile' : 'Guest · this browser'}</small>${btn('account', 'Account', 'link')}</div><section class="hero">${hero}<span class="eyebrow">Yardage book</span><h1>${active < 0 ? 'Ready to<br>tee off?' : 'Back on<br>course.'}</h1>
  ${active < 0 ? btn('new', 'New Game　→') : btn('open:' + active, 'Resume · Hole ' + (db.rounds[active].i + 1))}</section>
  ${active >= 0 ? item('new', 'New Game', 'Keep your current round') : ''}
  ${item('plan', 'Plan a Game', 'Venue prices and shared cart costs')}
@@ -729,7 +732,7 @@ function play(index = round.i, correction = false) {
   const { holes, names } = round;
   show(`<div class="row">${back}${btn('card', 'Scorecard', 'link')}</div>
  <div class="eyebrow">${esc(round.venue)} · ${games[round.game]}</div>
- <h1 id="title"></h1>
+ <div class="row"><h1 id="title"></h1>${btn('distance', 'Distance · Map', 'link')}</div>
  <div id="strip" role="img">${holes.map((_, i) => `<span>${i + 1}</span>`).join('')}</div>
  <nav aria-label="Par">${[3, 4, 5, 6].map((v) => `<button data-a="par:${v}">Par ${v}</button>`).join('')}</nav>
  <section class="panel scores">${names.map((n, j) => `<div class="row line"><div><b>${esc(n)}</b><small></small></div>${step('score:' + j, 0, n + ' score')}</div>`).join('')}</section>
@@ -849,6 +852,10 @@ document.addEventListener('click', async (e) => {
     n = Number(x);
   const h = round?.holes[cursor];
   switch (a) {
+    case 'account':
+      return profile.open();
+    case 'distance':
+      return window.fairwayDistance({venue: round.venue, hole: cursor + 1, game: round.game, catalogue: fetchVenues, distance: kmBetween});
     case 'browse':
       return browse();
     case 'apply': {
@@ -967,4 +974,19 @@ document.addEventListener('click', async (e) => {
       return card();
   }
 });
-home();
+const profile = window.fairwayProfile({
+  snapshot: () => db,
+  empty: fresh,
+  status: (message) => {document.querySelector('footer').textContent = message;},
+  apply: (data) => {
+    db = data || guest;
+    p = db.plan;
+    round = undefined;
+    if (!data) document.querySelector('footer').textContent = storageOK ? 'Saved in this browser only' : 'Storage unavailable. Changes may be lost on reload.';
+    home();
+  },
+});
+if (profile.returning()) {
+  show('<p role="status">Opening your profile…</p>');
+  profile.restore().finally(() => {if (!profile.active()) home();});
+} else home();
