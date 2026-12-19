@@ -98,8 +98,14 @@ Live course coverage and production authentication are not established until suc
 
 - Dedicated Supabase Fairway free-tier project (Frankfurt) provisioned; public signups disabled and site URL set to `https://www.kayden.co.za/golf`. The profile migration is applied. Transactional SQL checks with two synthetic authenticated identities confirmed owner-only read/insert/update and cross-account denial; changes rolled back. Supabase security advisor returned no findings at the time of the check. This is not a real-user browser login test.
 - The correct Vercel project (`portfolio-hcyi`) has the two public-by-design Supabase connection values configured for the feature branch preview only. No service-role credential is used. Production variables and merge remain pending.
-- Custom SMTP is required for external invitees and editing the OTP email template; default Supabase mail does not support this rollout. Do not mark authentication ready until SMTP, OTP template, actual invited-user sign-in and cross-account browser tests succeed.
+- Resend verified fairway.kayden.co.za. Supabase uses a sending-only key scoped to this domain. Invitation emails open a static `/golf` link. Confirmation and sign-in use eight-digit codes with a 600-second lifetime. No session credential is required in the URL.
 
 ### Hosted preview checks
 
 Cloud desktop Chrome, Vercel branch preview: opened Home, started a disposable Huddle Park Mashie round, changed par, increased score, confirmed hole 1, reloaded and resumed on hole 2 with total 5. Live map request failed gracefully; scoring continued. After the preview redeploy, the account form became available. A reserved non-deliverable email received the generic invite-only response; an invalid code was rejected. No real email was sent or authenticated session established. Physical iPhone Safari and actual GPS remain untested.
+
+### Email security checks
+
+The nonce-protected first script removes legacy session fragments and token-bearing query strings via history replacement on load, pageshow and hashchange. It never imports credentials. Query strings can reach the server before cleanup. The page specifies no-referrer. Use Account to request a new code. The original confirmation test session was revoked and its refresh token removal verified. Already issued access tokens can remain valid until expiry.
+
+Desktop Chrome on the Vercel preview removed synthetic access/refresh fragments, a token_hash query and a same-page access token fragment. Resend reported delivery of the sign-in code for a confirmed account. Lint, build and mocked profile tests passed. Fresh invite onboarding, completed code verification, session renewal and real cross-user browser checks remain to verify.
