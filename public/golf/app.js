@@ -17,11 +17,12 @@ const games = [
   'Putting practice',
   'Chipping practice',
 ];
-let db = {
+const fresh = () => ({
   rounds: [],
   prices: {},
   plan: { venue: venues[0], game: 0, n: 4, weekend: false, riders: 0, cart: '', names: [] },
-};
+});
+let db = fresh();
 let storageOK = true;
 function warning() {
   storageOK = false;
@@ -33,13 +34,15 @@ try {
   warning();
 }
 function save() {
+  if (profile.save(db)) return;
   try {
     localStorage.setItem(key, JSON.stringify(db));
   } catch {
     warning();
   }
 }
-const p = db.plan;
+let guest = db;
+let p = db.plan;
 let round, screen, setup;
 const btn = (a, t, c = '') => `<button class="${c}" data-a="${a}">${t}</button>`;
 const item = (a, t, s) => btn(a, `<div>${esc(t)}<small>${esc(s)}</small></div>`, 'item row');
@@ -48,6 +51,8 @@ function show(html, move = true) {
   byId('announcement').textContent = '';
   const focus = document.activeElement?.dataset.a;
   main.onclick = null;
+  document.body.dataset.screen = screen;
+  byId('identity').hidden = screen !== 'home';
   main.innerHTML = html;
   if (byId('venue')) bindVenue();
   if (move) {
@@ -55,37 +60,48 @@ function show(html, move = true) {
     main.focus({ preventScroll: true });
   } else if (focus) main.querySelector('[data-a="' + focus + '"]')?.focus({ preventScroll: true });
 }
-const hero = `<svg class="course" viewBox="0 0 720 350" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+const hero = `<svg class="course" viewBox="0 0 800 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 <defs>
- <linearGradient id="dusk" x2=".95" y2=".35"><stop stop-color="#10392e"/><stop offset=".56" stop-color="#1b493b"/><stop offset="1" stop-color="#90aa8a"/></linearGradient>
- <pattern id="mow" width="43" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><rect width="18" height="18" fill="#fff" opacity=".11"/></pattern>
- <path id="pine" d="M0 0L-10 35H-6L-15 58H-3V66H3V58H15L6 35H10Z"/>
- <path id="lane" d="M134 350C146 292 322 303 414 276S483 233 587 220L639 227C545 252 674 286 451 350Z"/>
+ <linearGradient id="sky" x2="0" y2="1">
+  <stop stop-color="#0b0d10"/><stop offset=".32" stop-color="#10161c"/>
+  <stop offset=".55" stop-color="#544941"/><stop offset=".72" stop-color="#d39155"/>
+ </linearGradient>
+ <radialGradient id="sunset"><stop stop-color="#ffdf9b" stop-opacity=".95"/><stop offset="1" stop-color="#edb276" stop-opacity="0"/></radialGradient>
+ <linearGradient id="ridge" x2=".2" y2="1"><stop stop-color="#282627"/><stop offset="1" stop-color="#101519"/></linearGradient>
+ <linearGradient id="turf" x2=".8" y2=".6"><stop stop-color="#0b1112"/><stop offset=".65" stop-color="#46422a"/><stop offset="1" stop-color="#101917"/></linearGradient>
+ <linearGradient id="edge"><stop stop-color="#70552d"/><stop offset=".63" stop-color="#ffdb86"/><stop offset="1" stop-color="#675326"/></linearGradient>
 </defs>
-<rect width="720" height="350" fill="url(#dusk)"/>
+<path fill="url(#sky)" d="M0 0h800v400H0z"/>
 <g class="hills">
- <circle cx="625" cy="110" r="52" fill="#e5e9ca"/>
- <path fill="#587f69" d="M200 216Q360 174 405 184C507 196 544 103 624 148Q672 159 744 99V350H200Z"/>
- <path fill="#37604e" d="M0 210Q158 185 304 222C508 268 597 149 742 155V350H0Z"/>
- <path fill="#224e3d" d="M0 245Q302 186 462 217T735 176V350H0Z"/>
+ <ellipse cx="588" cy="260" rx="250" ry="148" fill="url(#sunset)"/>
+ <circle cx="588" cy="262" r="41" fill="#ffdda0"/>
+ <path fill="#52453b" d="M-15 240L155 215 247 247 312 230 425 275 512 254 550 265 606 279 736 243 830 255V410H-15Z"/>
+ <path fill="url(#ridge)" stroke="#947650" d="M-15 190L60 220 97 211 138 206 205 179 250 203 274 201 332 243 400 268 438 270 505 255 563 278 630 288 720 264 764 260 830 234V420H-15Z"/>
+ <path fill="#15191c" d="M-15 210L80 232 205 179 139 222 195 208 153 231 298 272 355 291 405 322H-15Z"/>
+ <path fill="#0c1115" stroke="#524331" d="M-15 171Q136 260 338 293L457 324 605 298 726 264 830 275V420H-15Z"/>
+ <path fill="none" stroke="#896639" opacity=".55" d="M0 190Q105 253 278 291M0 200Q141 273 255 289M516 313Q686 294 802 277"/>
 </g>
-<g class="turf">
- <path fill="#528360" d="M0 268C229 307 394 184 600 208L738 211V350H0Z"/>
- <use href="#lane" fill="#9ebc86"/><use href="#lane" fill="url(#mow)"/>
- <path fill="#e3dfc0" d="M470 259c-53 20-98 7-56 1s31-14 58-13 9 8-2 12M565 273c34-21 120-21 89-9s-54 3-82 15Z"/>
- <ellipse cx="625" cy="226" rx="93" ry="19" fill="#c2d59a"/>
- <ellipse cx="625" cy="226" rx="64" ry="12" fill="#adc887"/>
- <path d="M628 226l57 5-57-2" fill="#638367"/>
- <ellipse cx="628" cy="226" rx="6" ry="2" fill="#113e31"/>
- <path stroke="#153e32" stroke-width="3" d="M628 226V78"/>
- <path fill="#133e32" d="M628 78l53 16-53 15Z"/>
- <path fill="#d8e99a" d="M631 82l38 12-38 11Z"/>
-</g>
-<g class="rough" fill="#10392e">
- <use href="#pine" x="691" y="146"/><use href="#pine" transform="translate(714 102) scale(1.7)"/>
- <path d="M-20 247Q109 235 287 350H-20ZM346 350Q624 304 751 243V350Z"/>
- <path d="M405 350Q652 314 743 266M465 350Q642 328 742 290M520 350Q669 336 735 313" stroke="#446751" fill="none"/>
+<path fill="#101715" d="M0 319Q175 344 417 325T800 309V400H0Z"/>
+<path fill="url(#turf)" stroke="url(#edge)" stroke-width="2" d="M36 395Q438 298 827 308L829 402H36Z"/>
+<ellipse cx="567" cy="336" rx="119" ry="6" fill="#ac9954" opacity=".28"/>
+<path stroke="#f2d499" stroke-width="3" d="M568 336V264"/>
+<path fill="#ffe2ab" d="M568 264C585 253 597 277 613 271Q602 288 569 281Z"/>
+<g class="rough">
+ <path fill="#0b1111" d="M-10 311Q125 330 411 370Q581 360 835 317V420H-10Z"/>
+ <path stroke="#6a542f" fill="#0b0d10" d="M-10 396Q220 322 457 374T836 349V430H-10Z"/>
 </g></svg>`;
+
+const symbols = {
+  new: 'M7 29V4m0 1c7-5 11 5 20 1-5 11-12 3-20 8M3 29h9',
+  plan: 'M16 30C12 23 6 18 6 12a10 10 0 1 1 20 0c0 6-6 11-10 18ZM19 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  history: 'M2 10 16 3 30 10 16 17ZM2 16l14 7 14-7M2 22l14 7 14-7',
+  account: 'M30 16a14 14 0 1 1-28 0 14 14 0 1 1 28 0ZM21 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM6 25q10-12 20 0',
+};
+function tile(action, label, detail) {
+  return btn(action, `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${symbols[action]}"/></svg>
+    <span>${label}</span><small>${detail}</small>`, 'tile');
+}
+
 function beginSetup() {
   const scene = main.querySelector('.course');
   const bounds = scene?.parentElement.getBoundingClientRect();
@@ -115,12 +131,19 @@ function beginSetup() {
 
 function home() {
   screen = 'home';
+  byId('identity').textContent = profile.active() ? 'Private profile' : 'Guest · this browser';
   const active = db.rounds.findIndex((r) => !r.done);
-  show(`<section class="hero">${hero}<span class="eyebrow">Yardage book</span><h1>${active < 0 ? 'Ready to<br>tee off?' : 'Back on<br>course.'}</h1>
- ${active < 0 ? btn('new', 'New Game　→') : btn('open:' + active, 'Resume · Hole ' + (db.rounds[active].i + 1))}</section>
- ${active >= 0 ? item('new', 'New Game', 'Keep your current round') : ''}
- ${item('plan', 'Plan a Game', 'Venue prices and shared cart costs')}
- <h2>Scorecards</h2>${db.rounds.map((r, i) => item('open:' + i, r.venue, [r.date, games[r.game], r.done ? 'Finished' : 'Hole ' + (r.i + 1)].join(' · '))).join('') || '<small>Your first round will appear here.</small>'}`);
+  show(`<section class="hero">${hero}
+    <h1><span aria-hidden="true"></span>Fairway</h1>
+  </section>
+  ${active < 0 ? '' : btn('open:' + active, 'Resume · Hole ' + (db.rounds[active].i + 1), 'primary')}
+  <div class="actions">
+    ${tile('new', 'New Game', 'Play a round')}
+    ${tile('plan', 'Plan a Game', 'Venues &amp; pricing')}
+    ${tile('history', 'Scorecards', 'Rounds &amp; history')}
+    ${tile('account', 'Account', profile.active() ? 'Private profile' : 'Sign in or sign up')}
+  </div>
+  <h2 id="history" tabindex="-1">Scorecards</h2>${db.rounds.map((r, i) => item('open:' + i, r.venue, [r.date, games[r.game], r.done ? 'Finished' : 'Hole ' + (r.i + 1)].join(' · '))).join('') || '<small>Your first round will appear here.</small>'}`);
 }
 function kmBetween(lat, lon, [y, x]) {
   const rad = Math.PI / 180;
@@ -567,7 +590,7 @@ function cartIcon(count) {
   return `<svg width="57" height="48" viewBox="0 0 58 49" fill="currentColor" class="cart" data-count="${count}">
  <path d="M2 9Q2 3 9 3H49Q56 3 56 9ZM6 9h3v23H6zm43 0h3v23h-3zM7 38h9v9H7zm35 0h9v9h-9z"/>
  ${seat(19)}${seat(39)}
- <rect x="3" y="31" width="52" height="11" rx="4"/><path d="M8 35h7m28 0h7" stroke="var(--paper)" stroke-width="3"/></svg>`;
+ <rect x="3" y="31" width="52" height="11" rx="4"/><path d="M8 35h7m28 0h7" stroke="var(--base)" stroke-width="3"/></svg>`;
 }
 function updateFleet() {
   const fleet = byId('fleet'),
@@ -729,7 +752,7 @@ function play(index = round.i, correction = false) {
   const { holes, names } = round;
   show(`<div class="row">${back}${btn('card', 'Scorecard', 'link')}</div>
  <div class="eyebrow">${esc(round.venue)} · ${games[round.game]}</div>
- <h1 id="title"></h1>
+ <div class="row"><h1 id="title"></h1>${btn('distance', 'Distance · Map', 'link')}</div>
  <div id="strip" role="img">${holes.map((_, i) => `<span>${i + 1}</span>`).join('')}</div>
  <nav aria-label="Par">${[3, 4, 5, 6].map((v) => `<button data-a="par:${v}">Par ${v}</button>`).join('')}</nav>
  <section class="panel scores">${names.map((n, j) => `<div class="row line"><div><b>${esc(n)}</b><small></small></div>${step('score:' + j, 0, n + ' score')}</div>`).join('')}</section>
@@ -849,6 +872,13 @@ document.addEventListener('click', async (e) => {
     n = Number(x);
   const h = round?.holes[cursor];
   switch (a) {
+    case 'history':
+      byId('history').focus({preventScroll:true});
+      return byId('history').scrollIntoView({block:'start'});
+    case 'account':
+      return profile.open();
+    case 'distance':
+      return window.fairwayDistance({venue: round.venue, hole: cursor + 1, game: round.game, catalogue: fetchVenues, distance: kmBetween});
     case 'browse':
       return browse();
     case 'apply': {
@@ -967,4 +997,19 @@ document.addEventListener('click', async (e) => {
       return card();
   }
 });
-home();
+const profile = window.fairwayProfile({
+  snapshot: () => db,
+  empty: fresh,
+  status: (message) => {document.querySelector('footer').textContent = message;},
+  apply: (data) => {
+    db = data || guest;
+    p = db.plan;
+    round = undefined;
+    if (!data) document.querySelector('footer').textContent = storageOK ? 'Saved in this browser only' : 'Storage unavailable. Changes may be lost on reload.';
+    home();
+  },
+});
+if (profile.returning()) {
+  show('<p role="status">Opening your profile…</p>');
+  profile.restore().finally(() => {if (!profile.active()) home();});
+} else home();

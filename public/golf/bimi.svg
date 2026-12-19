@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny-ps" viewBox="0 0 512 512">
+  <title>Fairway</title>
+  <desc>Gold golf flag and star on a deep green field</desc>
+  <path fill="#0C211D" d="M0 0h512v512H0z"/>
+  <g fill="none" stroke="#F0C279" stroke-linecap="round">
+    <circle cx="256" cy="256" r="176" stroke-width="4"/>
+    <path d="M110 311a156 156 0 1 1 292 0" stroke-width="2"/>
+    <path d="M112 353Q256 295 400 353M245 323V158" stroke-width="10"/>
+  </g>
+  <path fill="#F0C279" d="M244 155c42-42 78 35 132 9-44 85-89 25-132 62zM256 49l6 25 21 6-21 6-6 26-6-26-21-6 21-6zM256 361l14 15-14 15-14-15z"/>
+</svg>

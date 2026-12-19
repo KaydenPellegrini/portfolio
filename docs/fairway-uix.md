@@ -1,12 +1,12 @@
 # Fairway · A living yardage book
 
-One person keeps the scorecard and plans the outing for everyone. The course illustration belongs to Home. On the course, the next decision is the par or score. In the planner, it is the cost per person.
+One person keeps the scorecard and plans the outing for everyone. The Alchemist theme keeps the sunset landscape and star above the Fairway wordmark on Home. Four tiles open New Game, Plan a Game, the scorecard list and Account. Distance belongs to the active hole. The illustrated scene, icons and geometry use inline SVG and CSS with system fonts. On the course, the next decision is the par or score. In the planner, it is the cost per person.
 
 ## Flow and state
 
 - **Home** presents New Game, Plan a Game, Scorecards and a link back to Build Lab. The newest unfinished card gets the Resume action. New Game leaves older rounds available.
 - **New Game** accepts a listed or typed venue, Mashie 9, Golf 9 or Golf 18, and 1–12 players. Blank names get numbered labels. Mashie suggests par 3 and golf suggests par 4. Choose a par from 3–6 per hole.
-- **Play** shows nine numbered indicators per row. The outlined lime square is current, filled circles are recorded and dashed circles are unplayed. A recorded current hole has an inset bar. The strip is a read-only sequence with a text equivalent. Use Scorecard to jump.
+- **Play** shows nine numbered indicators per row. The gold-outlined square is current, filled circles are recorded and dashed circles are unplayed. A recorded current hole has an inset bar. The strip is a read-only sequence with a text equivalent. Use Scorecard to jump.
 - **Scoring** keeps buttons mounted. Null scores display the suggested par and stay out of totals. A plus or minus saves that player's value immediately, from 1–99. Changing par only changes suggestions. Confirm fills remaining nulls. A hole counts as recorded once all its scores exist, including when manually entered. Advancing updates one polite status with the hole and par.
 - **Review** allows corrections before and after finishing. Previous hole and earlier scorecard entries use a temporary edit position. Confirm returns to the original playing hole or the finished card. Reload retains the saved resume position. Jumping forward moves that position. Finish appears once every score is recorded.
 - **Plan a Game** keeps weekday and weekend/public holiday fees separate by venue and activity. Manual rates override the displayed reference. Clear and leave the field to restore it. Changing venue, activity or day recalls its own saved fee and cart quote. A missing cart quote stays blank. Setup carries the venue, game and group size into a round. Practice hides carts and round setup.
@@ -33,7 +33,7 @@ The same browser stores rounds, prices and planner state under `fairway.v1`. No 
 
 | Element | Treatment |
 | --- | --- |
-| Base | Warm paper #F7F5EB, ink #122E26, pine #123E32, muted lime #D8E99A |
+| Base | Obsidian #0B0D10, charcoal #14171B, ivory #F6EAD5, emerald #0F4D3A, gold #E3B773 |
 | Type | Georgia or serif headings, system sans controls and tabular figures |
 | Touch | 48 px buttons, 54 px primary action, visible keyboard focus and safe-area padding |
 | New Game from Home | 320 ms ease-out toward the flag, distant hills shift 6 px, foreground shifts 16 px left and 8 px down. Setup is interactive immediately through the fading overlay. |
@@ -67,3 +67,57 @@ The location index in [locations.json](../public/golf/locations.json) contains 2
 Select the venue and activity, turn on Same player fee every day, then type the amount. The switch starts with the displayed fee. Subsequent edits save to a separate everyday key in the existing prices dictionary, scoped to venue and activity. The saved everyday amount takes priority on weekdays, weekends and holidays. Turn the switch off to discard that override and return to the two previous day-specific amounts. The day control still determines cart hire. The R80 mashie example is a personal test quote and does not change the public directory.
 
 Chromium checks used a simulated Edenvale location, permission denial, free-text entry, keyboard selection, reload, R0 and R80 overrides and restoration of different weekday and weekend prices. No physical GPS or iPhone Safari check.
+
+## Optional profiles and hole distance (next release)
+
+Guest mode stays independent and uses the original `fairway.v1` data. Account is on Home; the group still needs only one scorekeeper. Visitors choose Account → Send code → Verify code to sign up or return. A new email starts registration automatically. Access requires verification. No invitation is needed. A configured Supabase project is required before the Account button can sign anyone in. The server uses short-lived access and refresh cookies, scoped to the same-origin account endpoint, and owner-only database policies. The browser keeps a separate local pending snapshot per authenticated account to protect score entry from intermittent connectivity. The guest copy is never silently uploaded; an empty account can explicitly import a copy. Profile fees remain personal, not public directory edits. Saving is asynchronous; a revision conflict stops overwrites and asks which complete snapshot to retain. It is not a concurrent editing system. Sign-out requires pending changes to be synced or resolved. Browser storage is not an encrypted vault; use a trusted device.
+
+### Operator setup (partially provisioned; production disabled)
+
+1. Enable new signups and email confirmation in the dedicated Supabase project. Keep anonymous auth off. Configure custom SMTP and use `{{ .Token }}` in both signup confirmation and magic link templates. Set the OTP length to eight digits and expiry to 600 seconds. Monitor send limits and abuse. Never put a service-role key in the app.
+2. Apply [profile.sql](fairway/profile.sql) via the SQL editor. It grants authenticated read/insert/update only and checks ownership via `auth.uid()`. Verify with two real users before enabling production.
+3. Set server-only Vercel variables `FAIRWAY_SUPABASE_URL` (the standard HTTPS project URL, no trailing slash) and `FAIRWAY_SUPABASE_PUBLISHABLE_KEY` (publishable key). Redeploy. Test new and returning users, code expiry, refresh, sign-out, cross-account denial and two-device conflicts. Without these variables, Account explains that sign-in is unavailable.
+4. Explain to visitors what is stored: their email, scorecards (including names they enter), personal price quotes and planner preferences; no GPS coordinates. Provide an operator contact for removal of accounts and their profile rows (foreign key cascades on user deletion).
+
+### Distance · Map
+
+A secondary link on each playable hole opens a dialog without modifying scores, par or the resume point. The server requests labelled `golf=hole` paths within the known OSM venue boundary, using the public venue ID only. Venue nodes, missing boundaries or missing numbered holes cannot supply a layout. No venue centre is used as a false green location. The user must select a candidate layout, particularly at a venue with golf and mashie. Golf 9 also offers the matching back-nine hole number (e.g. hole 10 for the first scorecard hole) if mapped. The diagram is a schematic tee-to-green path, not satellite imagery or surveyed course artwork; the last mapped node is assumed to be the green centre, not a daily pin. A map tap selects a different target, and a keyboard-accessible reset targets the mapped green centre.
+
+Use my GPS requests one high-accuracy fix on demand, at most ten seconds old, with a twelve-second timeout. The device calculates straight-line metres and shows reported accuracy. The diagram shows the GPS position and line to the target only when within one kilometre of the mapped green. Coordinates never enter saved state or the map query. Close the dialog and score normally. No tracking loop, map animation, third-party client scripts or changes to CSP. Data attribution: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Server results cache for up to a day; service errors or missing layouts never block scoring.
+
+Live course coverage and production authentication are not established until successful requests and an actual configured Supabase project can be tested. The map and account browser smoke script uses explicit fixtures, not real course or account data.
+
+### Release checks for the profile/map branch
+
+- Repository ESLint and production Next.js build passed. HTTP smoke checks returned 200 for the portfolio homepage, Build Lab, Fairway, both new client scripts, CSS and the unconfigured account endpoint. The route nonce matched its CSP and geolocation was scoped to Fairway. The unavailable-layout endpoint returned an empty list for a venue without a boundary, invalid venue input returned 400, and the live Huddle Park map request returned 503 (upstream unreachable). The trace includes the venue index.
+- Browser script is included at `scripts/fairway-profile-smoke.py`; it could not execute here because the installed Chromium launcher points to a missing browser binary. The remote browser also refused the local connection. Earlier browser checks above describe the previous release only. No real OTP, actual authenticated browser sessions, physical GPS, physical iPhone Safari or live hole mapping was verified in this release. Keep the branch unmerged until those are tested.
+
+- Node fixture test `node scripts/fairway-profile-unit.mjs` passed: restored a private profile, saved a revision, retained an unsynced conflicting copy, preserved the original guest key. This checks controller behavior, not real authentication or access control.
+
+### Provisioning status
+
+- Dedicated Supabase Fairway free-tier project (Frankfurt) provisioned; public signups enabled with email confirmation and site URL set to `https://www.kayden.co.za/golf`. The profile migration is applied. Transactional SQL checks with two synthetic authenticated identities confirmed owner-only read/insert/update and cross-account denial; changes rolled back. Supabase security advisor returned no findings at the time of the check. This is not a real-user browser login test.
+- The correct Vercel project (`portfolio-hcyi`) has the two public-by-design Supabase connection values configured for the feature branch preview only. No service-role credential is used. Production variables and merge remain pending.
+- Resend verified fairway.kayden.co.za. Supabase uses a sending-only key scoped to this domain. Invitation emails open a static `/golf` link. Confirmation and sign-in use eight-digit codes with a 600-second lifetime. No session credential is required in the URL.
+
+### Hosted preview checks
+
+Cloud desktop Chrome, Vercel branch preview: opened Home, started a disposable Huddle Park Mashie round, changed par, increased score, confirmed hole 1, reloaded and resumed on hole 2 with total 5. Live map request failed gracefully; scoring continued. After the preview redeploy, the account form became available. A reserved non-deliverable email received the generic invite-only response; an invalid code was rejected. No real email was sent or authenticated session established. Physical iPhone Safari and actual GPS remain untested.
+
+### Email security checks
+
+The nonce-protected first script removes legacy session fragments and token-bearing query strings via history replacement on load, pageshow and hashchange. It never imports credentials. Query strings can reach the server before cleanup. The page specifies no-referrer. Use Account to request a new code. The original confirmation test session was revoked and its refresh token removal verified. Already issued access tokens can remain valid until expiry.
+
+Desktop Chrome on the Vercel preview removed synthetic access/refresh fragments, a token_hash query and a same-page access token fragment. Resend reported delivery of the sign-in code for a confirmed account. Lint, build and mocked profile tests passed. Fresh self-service onboarding, completed code verification, session renewal and real cross-user browser checks remain to verify.
+
+## Home Screen
+
+Install from /golf. In iPhone Safari use Share → Add to Home Screen → Open as Web App → Add. The standalone window launches /golf with a Fairway flag icon. The portfolio homepage has no Fairway manifest. Guest data belongs to the current browser or installed app and may be separate. Use a verified account to move between them. Network access is required to launch and sync. No service worker caches credentials or responses. The PNGs are square renders of public/golf/flag.svg at 180, 192 and 512 pixels.
+
+## Alchemist theme checks
+
+Desktop Chrome on the Vercel preview showed the guest home, a resumed two-player Mashie scorecard at 320 px and the planner at 320 and 390 px. Scoring and planning fit without horizontal page overflow. The first Home check revealed a minimum-size issue in the landscape at 320 px. After setting the width explicitly, the 320 px repeat check showed equal document and content widths (305 px excluding the scrollbar). Physical iPhone Safari, installed mode and fresh email signup remain unverified.
+
+## Email identity
+
+The standalone flag has a flat SVG Tiny PS variant at `/golf/bimi.svg` for the sending domain fairway.kayden.co.za. Hosting this file does not enable a mailbox avatar. BIMI requires an enforcing DMARC policy on the organizational and sending domains. Some mailbox providers require a mark certificate. Check the deployed file and DNS before publishing a BIMI record.
