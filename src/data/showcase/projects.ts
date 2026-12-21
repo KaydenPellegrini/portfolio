@@ -523,6 +523,103 @@ UNRESOLVED-OK   correctly left open and flagged, not silently dropped`,
     display: { kind: 'embed', url: '/', title: 'kayden.co.za' },
   },
   {
+    id: 'fairway',
+    title: 'Fairway Golf Scorecard and Outing Planner',
+    summary:
+      'An installable web app that keeps the scorecard on the course and works out who owes what for a group outing, with optional accounts that sync between devices.',
+    stack: ['JavaScript', 'Next.js route handlers', 'Supabase', 'PostgreSQL', 'OpenStreetMap'],
+    year: '2026',
+    badge: 'Architecture walkthrough',
+    category: 'personal',
+    case: {
+      problem:
+        'When a group plays golf, one person usually keeps everyone\'s score on paper and then has to work out the bill afterwards: green fees that change between weekdays and weekends, carts shared by two riders, range buckets split between friends, and one person often paying for someone else. The arithmetic is easy to get wrong and awkward to explain at the bar.',
+      built:
+        'A mobile first web app with two halves. The scorecard handles nine or eighteen holes for up to twelve players, with par suggestions, corrections after the fact and resume after a reload. The planner looks up a venue in a South African golf directory snapshot, keeps weekday and weekend fees apart, seats riders in carts, splits extras and buckets between the people sharing them, and produces a per payer breakdown that can be saved and marked as paid. It works without an account, saving in the browser, and an optional email code sign in syncs the whole profile between devices.',
+      technology:
+        'Plain JavaScript and CSS on the client, installable to a phone Home Screen. Next.js route handlers on the server for the page itself, the account service and the course map. Supabase for email code authentication and a PostgreSQL table protected by row level security. OpenStreetMap data through the Overpass API for hole layouts.',
+      ownership:
+        'All of it: the scorecard and planner, the cost allocation rules, the account and sync service, the database policy, the Content Security Policy for the page, and the test scripts for the allocation and profile logic.',
+      outcome:
+        'It is live at kayden.co.za/golf. Splits are done in whole cents, with any remainder assigned in player order, so every breakdown adds back up to the total exactly.',
+      sanitised:
+        'Nothing has been changed. It is a personal project with no employer or client material in it. Accounts hold only a golfer\'s own scorecards and plans. It stores no bank details and moves no money; payments are tracked as notes, not taken.',
+    },
+    links: { live: '/golf', repo: 'https://github.com/KaydenPellegrini/portfolio' },
+    display: {
+      kind: 'flow',
+      stages: [
+        {
+          name: 'Phone browser',
+          role: 'The scorecard and planner run on the device and save locally, so a round never depends on signal.',
+          detail: ['Installable web app', 'Local storage'],
+        },
+        {
+          name: 'Page route',
+          role: 'Serves the app with a fresh script nonce on every request, and only this page may ask for location.',
+          detail: ['Next.js route handler', 'CSP nonce'],
+        },
+        {
+          name: 'Account route',
+          role: 'Email code sign in, sessions in http only cookies, same origin JSON only, and a revision check so two devices cannot overwrite each other.',
+          detail: ['Optimistic concurrency', 'Same site cookies'],
+        },
+        {
+          name: 'Supabase',
+          role: 'One profile row per user. The database itself refuses to show or change anyone else\'s row, whatever the server asks for.',
+          detail: ['PostgreSQL', 'Row level security'],
+        },
+        {
+          name: 'Course map route',
+          role: 'Asks OpenStreetMap for the holes inside a known course boundary, cached for a day. The golfer\'s own position is never sent.',
+          detail: ['Overpass API', 'Cached'],
+        },
+      ],
+      payload: {
+        title: 'The database policy',
+        note: 'Abridged from docs/fairway/profile.sql in the public repository.',
+        code: `alter table public.fairway_profiles enable row level security;
+revoke all on public.fairway_profiles from anon, authenticated;
+grant select, insert, update on public.fairway_profiles to authenticated;
+
+create policy "read own fairway profile"
+  on public.fairway_profiles for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+create policy "update own fairway profile"
+  on public.fairway_profiles for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);`,
+      },
+    },
+  },
+  {
+    id: 'fire-control',
+    title: 'Fire Control Artillery Calculator',
+    summary:
+      'A field calculator for Hell Let Loose artillery: tap the target on the map and get the distance, bearing and elevation for the gun you are on.',
+    stack: ['JavaScript', 'HTML', 'CSS', 'Static hosting'],
+    year: '2026',
+    badge: 'Live demo',
+    category: 'personal',
+    case: {
+      problem:
+        'In Hell Let Loose the artillery crew cannot see what they are shooting at. The gunner has to turn a map position into a bearing and an elevation in mils, and the game gives no number for either, so a crew either works it out by hand between shots or wastes shells walking the rounds in.',
+      built:
+        'A single page tool for the Offensive mode. Pick the map and the defending side, choose an HQ gun or a gun built in one of the build zones, then tap the target. It shows the distance, the bearing and the elevation, with range rings, a grid callout for the target, an adjustable flight timer for static guns, and barrel settings for the self propelled gun. A fire mission can be shared as a link so the rest of the crew sees the same target on their own phones.',
+      technology:
+        'Plain JavaScript, HTML and CSS served as static files, with its own strict Content Security Policy. Shared missions travel in the URL fragment and are validated strictly on the way in, so they never reach the server.',
+      ownership:
+        'All of it: the product decisions, the interface, the build zone geometry and the mission sharing. I play on the gun with two friends and the features came from how we actually work it.',
+      outcome:
+        'Our crew uses it in live matches, each on our own phone. It never shows a number the game data does not support: no shell spread or blast radius is drawn, and the self propelled gun will not return a setting outside the turret limits.',
+      sanitised:
+        'Nothing has been changed. The firing tables and default garrison positions are adapted from MIT licensed community code, and that licence ships with the tool. The map images belong to the game.',
+    },
+    links: { live: '/fire-control' },
+    display: { kind: 'embed', url: '/fire-control', title: 'kayden.co.za/fire-control' },
+  },
+  {
     id: 'home-automation',
     title: 'Custom Home Assistant',
     summary: 'A home assistant of my own that uses several APIs to control most of the house.',

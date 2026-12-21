@@ -138,7 +138,7 @@ function planner() {
     <section id="rangeLines"></section><section id="extras"></section>
     <section class="panel" id="bill"></section>
     ${btn('saveTrip',editing?'Save changes':'Save outing & track payments','primary')}
-    ${btn('use','Set up this round →','wide')}`);
+    ${btn('use','Set up this round','wide')}`);
   if (!editing && !p.frozen && p.game<3 && p.venue.trim() && cents(p.cart)!==null && !(cartKey() in db.prices)) db.prices[cartKey()]=p.cart;
   byId('peopleList').innerHTML=playersPanel();
   loadRate(!editing && !p.frozen);
@@ -251,7 +251,7 @@ function newLine(kind,values={}) {
 }
 function outingList() {
   screen='outings';
-  show(btn('plan','← Planner','link')+'<h1>Saved outings</h1>'+
+  show(btn('plan','Planner','link')+'<h1>Saved outings</h1>'+
     (db.outings.map((q,i)=>{
       const b=outing.calculate(q);
       return item('trip:'+i,q.venue,[q.date,games[q.game],money(b.remaining)+' outstanding'].join(' · '));
@@ -262,7 +262,7 @@ function tracking(i,move=true) {
   tripIndex=i;
   screen='payments';
   const q=db.outings[i], b=outing.calculate(q);
-  show(btn('outings','← Saved outings','link')+`<h1>${esc(q.venue)}</h1>
+  show(btn('outings','Saved outings','link')+`<h1>${esc(q.venue)}</h1>
    <small>${esc(q.date)} · ${games[q.game]} · ${q.weekend?'Weekend / holiday':'Weekday'}</small>
    <small>${esc(q.game===3?q.ranges.map(r=>r.note).filter(Boolean).join(' · '):q.terms||'')}</small>
    <section class="panel" id="bill">${paymentSummary(q,b,true)}</section>

@@ -53,7 +53,7 @@ Guest data stays under `fairway.v1`. Opening the planner adds missing fields in 
 
 Local production Next.js build, headless Chromium 158 on Linux. Checks use disposable browser data.
 
-- Ran repository lint and production build. Opened the homepage and followed Fairway → Build Lab → Fairway. Checked the nonce against the production CSP, same-origin stylesheet and running JS.
+- Ran repository lint and production build. Opened the homepage and followed Fairway to Build Lab and back to Fairway. Checked the nonce against the production CSP, same-origin stylesheet and running JS.
 - Inspected Home and the 18-hole strip at 320, 375, 390 and 900 CSS pixels. Checked page width, the four-player planner, suggested values, keyboard-only setup, score changes, confirmation and reduced motion.
 - Completed nine holes, started eighteen, changed par, corrected earlier scores, reloaded during a correction, resumed and reopened a finished card. Loaded a legacy-format fixture and simulated blocked storage.
 - Checked weekend overrides, practice and setup handoff in the earlier planner. See the outing checks for current splits.
@@ -78,7 +78,7 @@ Chromium checks used a simulated Edenvale location, permission denial, free-text
 
 ## Optional profiles and hole distance
 
-Guest mode stays independent and uses the original `fairway.v1` data. Account is on Home; the group still needs only one scorekeeper. Visitors choose Account → Send code → Verify code to sign up or return. A new email starts registration automatically. Access requires verification. No invitation is needed. A configured Supabase project is required before the Account button can sign anyone in. The server uses short-lived access and refresh cookies, scoped to the same-origin account endpoint, and owner-only database policies. The browser keeps a separate local pending snapshot per authenticated account to protect score entry from intermittent connectivity. The guest copy is never silently uploaded; an empty account can explicitly import a copy. Profile fees remain personal, not public directory edits. Saving is asynchronous; a revision conflict stops overwrites and asks which complete snapshot to retain. It is not a concurrent editing system. Sign-out requires pending changes to be synced or resolved. Browser storage is not an encrypted vault; use a trusted device.
+Guest mode stays independent and uses the original `fairway.v1` data. Account is on Home; the group still needs only one scorekeeper. Visitors choose Account, then Send code, then Verify code to sign up or return. A new email starts registration automatically. Access requires verification. No invitation is needed. A configured Supabase project is required before the Account button can sign anyone in. The server uses short-lived access and refresh cookies, scoped to the same-origin account endpoint, and owner-only database policies. The browser keeps a separate local pending snapshot per authenticated account to protect score entry from intermittent connectivity. The guest copy is never silently uploaded; an empty account can explicitly import a copy. Profile fees remain personal, not public directory edits. Saving is asynchronous; a revision conflict stops overwrites and asks which complete snapshot to retain. It is not a concurrent editing system. Sign-out requires pending changes to be synced or resolved. Browser storage is not an encrypted vault; use a trusted device.
 
 ### Operator setup
 
@@ -120,7 +120,7 @@ Desktop Chrome on the Vercel preview removed synthetic access/refresh fragments,
 
 ## Home Screen
 
-Install from /golf. In iPhone Safari use Share → Add to Home Screen → Open as Web App → Add. The standalone window launches /golf with a Fairway flag icon. The portfolio homepage has no Fairway manifest. Guest data belongs to the current browser or installed app and may be separate. Use a verified account to move between them. Network access is required to launch and sync. No service worker caches credentials or responses. The PNGs are square renders of public/golf/flag.svg at 180, 192 and 512 pixels.
+Install from /golf. In iPhone Safari use Share, Add to Home Screen, Open as Web App, then Add. The standalone window launches /golf with a Fairway flag icon. The portfolio homepage has no Fairway manifest. Guest data belongs to the current browser or installed app and may be separate. Use a verified account to move between them. Network access is required to launch and sync. No service worker caches credentials or responses. The PNGs are square renders of public/golf/flag.svg at 180, 192 and 512 pixels.
 
 ## Alchemist theme checks
 

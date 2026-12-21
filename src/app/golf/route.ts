@@ -32,7 +32,7 @@ export function GET(request: Request) {
 <meta name="apple-mobile-web-app-title" content="Fairway">
 <title>Fairway · Golf scorecard & planner</title>
 <link rel="stylesheet" href="/golf/fairway.css">
-<header><small id="identity" hidden></small><button id="brand" data-a="home">Fairway</button><a href="/showcase" target="_top">Build Lab →</a></header>
+<header><small id="identity" hidden></small><button id="brand" data-a="home">Fairway</button><a href="/showcase" target="_top">Build Lab</a></header>
 <main style="outline:none" tabindex="-1"></main>
 <div id="announcement" class="sr" role="status" aria-atomic="true"></div>
 <footer role="status">Saved in this browser only</footer>

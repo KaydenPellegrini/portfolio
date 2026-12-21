@@ -65,7 +65,7 @@ window.FairwayOuting = (() => {
     if (!['timed','bucket'].includes(r.kind)) return 'Confirm the range pricing unit.';
     if (!/^[1-9]\d{0,3}$/.test(r.size))
       return r.kind==='timed' ? 'Enter the session minutes.' : 'Confirm the number of balls per bucket.';
-    if (r.kind==='bucket' && !/^[1-9]\d{0,2}$/.test(r.qty)) return 'Enter 1–999 buckets.';
+    if (r.kind==='bucket' && !/^[1-9]\d{0,2}$/.test(r.qty)) return 'Enter 1 to 999 buckets.';
   }
   function calculate(q) {
     const playing=active(q), players=ids(q).map(i=>({i, payer:q.cover[i]??i, items:[], total:0}));

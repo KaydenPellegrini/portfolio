@@ -335,7 +335,7 @@ function field(d, plan) {
 }
 const step = (id, n, label) =>
   `<div class="row step"><button aria-label="Decrease ${esc(label)}" data-a="${id}:-1">−</button><b>${n}</b><button aria-label="Increase ${esc(label)}" data-a="${id}:1">+</button></div>`;
-const back = btn('home', '← Home', 'link');
+const back = btn('home', 'Home', 'link');
 const clamp = (n, max, min = 0) => Math.max(min, Math.min(n, max));
 function prepare(move = true) {
   screen = 'setup';
@@ -345,7 +345,7 @@ function prepare(move = true) {
       field(setup, false) +
       `<div class="row">Players ${step('count', setup.n, 'players')}</div>
  ${Array.from({ length: setup.n }, (_, i) => `<label>Player ${i + 1}<input autocomplete="off" id="name${i}" maxlength="30" value="${esc(setup.names[i] || '')}" placeholder="Player ${i + 1}"></label>`).join('')}` +
-      btn('start', 'Start round →', 'primary'),
+      btn('start', 'Start round', 'primary'),
     move,
   );
 }
@@ -575,7 +575,7 @@ function play(index = round.i, correction = false) {
  <section class="panel scores">${names.map((n, j) => `<div class="row line"><div><b>${esc(n)}</b><small></small></div>${step('score:' + j, 0, n + ' score')}</div>`).join('')}</section>
  <small>Suggested scores follow par until you confirm.</small>
  ${btn('next', '', 'primary')}
- ${btn('previous', '← Previous hole', 'link')}`);
+ ${btn('previous', 'Previous hole', 'link')}`);
   updateScores();
 }
 function updateScores(from) {
@@ -608,7 +608,7 @@ function updateScores(from) {
     ? 'Confirm & return'
     : cursor === holes.length - 1
       ? 'Confirm & review'
-      : 'Confirm & next →';
+      : 'Confirm & next';
   main.querySelector('[data-a=previous]').hidden = !cursor || editing;
   if (from !== undefined) {
     const old = strip.children[from],
@@ -630,7 +630,7 @@ function card() {
  <section class="panel">${names.map((n, j) => `<div class="row line">${esc(n)} <b>${total(j)} strokes</b></div>`).join('')}</section>
  ${round.done ? '<p>Round complete</p>' : missing < 0 ? btn('finish', 'Finish round', 'primary') : btn('continue:' + resume, 'Continue at hole ' + (resume + 1), 'primary')}
  <small>Tap a hole to edit · scores in player order</small>
- ${holes.map((h, i) => btn('hole:' + i, `<span>Hole ${i + 1} · Par ${h.par}</span><span>${h.s.map((v) => v ?? '–').join(' / ')}</span>`, 'item row')).join('')}`,
+ ${holes.map((h, i) => btn('hole:' + i, `<span>Hole ${i + 1} · Par ${h.par}</span><span>${h.s.map((v) => v ?? '-').join(' / ')}</span>`, 'item row')).join('')}`,
   );
 }
 main.oninput = ({ target: t }) => {
