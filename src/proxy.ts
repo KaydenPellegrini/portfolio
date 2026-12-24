@@ -20,6 +20,18 @@ export async function proxy(request: NextRequest) {
     for (const c of renewed) request.cookies.set(c.name, c.value)
   }
 
+  // Signed out: go straight to sign in, without asking the database who this is.
+  const path = request.nextUrl.pathname
+  if (
+    school && request.method === 'GET' && !request.cookies.has(ACCESS) && (!refresh || ended) &&
+    path !== '/schoolgolf/sign-in' && !path.startsWith('/schoolgolf/api/') && !path.includes('.')
+  ) {
+    const response = NextResponse.redirect(new URL('/schoolgolf/sign-in', request.url))
+    response.headers.set('Cache-Control', 'private, no-store')
+    if (ended) response.cookies.delete({ name: REFRESH, path: '/schoolgolf' })
+    return response
+  }
+
   const isDev = process.env.NODE_ENV === 'development'
   const requestHeaders = new Headers(request.headers)
 

@@ -1,13 +1,12 @@
 import Link from 'next/link'
 import { Contours } from '@/schoolgolf/components/Contours'
 import { DayList } from '@/schoolgolf/components/DayList'
-import { listDays, requireSession } from '@/schoolgolf/lib/data'
+import { listDays, load } from '@/schoolgolf/lib/data'
 import { longDate, statusText } from '@/schoolgolf/lib/format'
 
 export default async function Home() {
-  const session = await requireSession()
+  const [session, days] = await load(listDays)
   const teacher = session.role === 'teacher'
-  const days = await listDays()
   const open = days.filter((d) => d.status !== 'final')
   const next = open.find((d) => d.status === 'live') ?? (teacher ? open[0] : (open.find((d) => d.playing) ?? open[0]))
   const results = days.filter((d) => d.status === 'final').reverse()

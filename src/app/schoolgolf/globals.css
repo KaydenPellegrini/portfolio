@@ -180,5 +180,7 @@ a.line:hover { background: var(--charcoal); }
 .gate .school { font-family: var(--cinzel), serif; font-weight: 700; font-size: clamp(2.5rem, 12vw, 3.5rem); line-height: 1.05; }
 .gate .rule { width: 72px; height: 1px; background: var(--gold); }
 .backdrop { position: fixed; inset: 0; width: 100%; height: 100%; color: #1d1d1d; z-index: -1; }
-
+.loading { display: grid; gap: 14px; }
+.loading div { height: 64px; border-radius: var(--radius); background: var(--charcoal); }
+.loading div:first-of-type { height: 200px; }
 }

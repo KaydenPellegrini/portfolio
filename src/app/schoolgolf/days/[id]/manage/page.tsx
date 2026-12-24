@@ -4,14 +4,14 @@ import { notFound } from 'next/navigation'
 import { DayForm } from '@/schoolgolf/components/DayForm'
 import { DayStatus } from '@/schoolgolf/components/DayStatus'
 import { TeamManager } from '@/schoolgolf/components/TeamManager'
-import { getDay, listMembers, requireSession } from '@/schoolgolf/lib/data'
+import { getDay, listMembers, load } from '@/schoolgolf/lib/data'
 import venues from '@/schoolgolf/lib/venues.json'
 
 export const metadata: Metadata = { title: 'Manage golf day' }
 
 export default async function Manage({ params }: { params: Promise<{ id: string }> }) {
-  await requireSession('teacher')
-  const [day, members] = await Promise.all([getDay((await params).id), listMembers()])
+  const { id } = await params
+  const [, [day, members]] = await load(() => Promise.all([getDay(id), listMembers()]), 'teacher')
   if (!day) notFound()
   return (
     <>

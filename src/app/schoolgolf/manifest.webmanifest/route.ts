@@ -1,7 +1,8 @@
-import type { MetadataRoute } from 'next'
+// Next only serves manifest.ts from the root of the site, so this one is an ordinary route.
+export const dynamic = 'force-static'
 
-export default function manifest(): MetadataRoute.Manifest {
-  return {
+export function GET() {
+  return Response.json({
     name: 'School Golf',
     short_name: 'School Golf',
     description: 'Golf days, teams and scores.',
@@ -14,5 +15,5 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/schoolgolf/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/schoolgolf/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
-  }
+  }, { headers: { 'Content-Type': 'application/manifest+json' } })
 }

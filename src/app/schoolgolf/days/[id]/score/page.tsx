@@ -2,13 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ScoreCapture } from '@/schoolgolf/components/ScoreCapture'
-import { getDay, requireSession } from '@/schoolgolf/lib/data'
+import { getDay, load } from '@/schoolgolf/lib/data'
 
 export const metadata: Metadata = { title: 'Capture scores' }
 
 export default async function Score({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireSession()
-  const day = await getDay((await params).id)
+  const { id } = await params
+  const [session, day] = await load(() => getDay(id))
   if (!day) notFound()
   const teacher = session.role === 'teacher'
   const mine = day.entries.find((e) => e.memberId === session.id)

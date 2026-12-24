@@ -45,6 +45,17 @@ export async function requireSession(role?: 'teacher'): Promise<Session> {
   return session
 }
 
+/**
+ * Checks who is asking while the data is already on its way, instead of one after the other.
+ * This is safe because the database applies the same permissions to the data itself.
+ */
+export async function load<T>(read: () => Promise<T>, role?: 'teacher'): Promise<[Session, T]> {
+  const data = read()
+  // A redirect to sign in takes priority over the read failing for the same reason.
+  data.catch(() => {})
+  return [await requireSession(role), await data]
+}
+
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 export const listDays = () => rpc<DaySummary[]>('school_list_days')
 export const listMembers = () => rpc<Member[]>('school_list_members')

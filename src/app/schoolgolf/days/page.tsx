@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { DayList } from '@/schoolgolf/components/DayList'
-import { listDays, requireSession } from '@/schoolgolf/lib/data'
+import { listDays, load } from '@/schoolgolf/lib/data'
 
 export const metadata: Metadata = { title: 'Golf days' }
 
 export default async function Days() {
-  const { role } = await requireSession()
-  const days = await listDays()
+  const [{ role }, days] = await load(listDays)
   return (
     <>
       <div className="row wrap">

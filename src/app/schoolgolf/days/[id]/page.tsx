@@ -3,15 +3,15 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Contours } from '@/schoolgolf/components/Contours'
 import { Scoreboard } from '@/schoolgolf/components/Scoreboard'
-import { getDay, requireSession } from '@/schoolgolf/lib/data'
+import { getDay, load } from '@/schoolgolf/lib/data'
 import { longDate, plural, statusText } from '@/schoolgolf/lib/format'
 import { cardsThatCount, rankPlayers, rankTeams } from '@/schoolgolf/lib/scoring'
 
 export const metadata: Metadata = { title: 'Golf day' }
 
 export default async function Day({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireSession()
-  const day = await getDay((await params).id)
+  const { id } = await params
+  const [session, day] = await load(() => getDay(id))
   if (!day) notFound()
   const teacher = session.role === 'teacher'
   const mine = day.entries.find((e) => e.memberId === session.id)

@@ -42,6 +42,8 @@ export async function verifyCode(email: string, code: string): Promise<Result> {
     if (!res.ok) return { error: 'That code is wrong or has expired.' }
     const jar = await cookies()
     for (const c of sessionCookies((await res.json()) as Tokens)) jar.set(c)
+    // Links a first sign in to its player now, so the next page can read everything at once.
+    await rpc('school_session').catch(() => null)
   } catch {
     return { error: 'Sign in is not available right now.' }
   }
