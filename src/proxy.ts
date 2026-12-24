@@ -1,7 +1,25 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-export function proxy(request: NextRequest) {
+import { ACCESS, REFRESH, renew, sessionCookies, type Tokens } from '@/schoolgolf/lib/auth'
+
+export async function proxy(request: NextRequest) {
+  const school = request.nextUrl.pathname === '/schoolgolf' || request.nextUrl.pathname.startsWith('/schoolgolf/')
+  // Keep people signed in. Pages cannot set cookies while rendering, so renewal happens here.
+  let renewed: ReturnType<typeof sessionCookies> = []
+  let ended = false
+  const refresh = request.cookies.get(REFRESH)?.value
+  if (school && refresh && !request.cookies.has(ACCESS)) {
+    try {
+      const res = await renew(refresh)
+      if (res.ok) renewed = sessionCookies((await res.json()) as Tokens)
+      else ended = res.status >= 400 && res.status < 404
+    } catch {
+      // Supabase is unreachable. Keep the refresh token and try again on the next request.
+    }
+    for (const c of renewed) request.cookies.set(c.name, c.value)
+  }
+
   const isDev = process.env.NODE_ENV === 'development'
   const requestHeaders = new Headers(request.headers)
 
@@ -48,6 +66,13 @@ export function proxy(request: NextRequest) {
   )
   response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload')
 
+  if (school) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    response.headers.set('Referrer-Policy', 'no-referrer')
+    response.headers.set('Cache-Control', 'private, no-store')
+    for (const c of renewed) response.cookies.set(c)
+    if (ended) response.cookies.delete({ name: REFRESH, path: '/schoolgolf' })
+  }
   return response
 }
 
