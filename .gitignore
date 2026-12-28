@@ -41,3 +41,5 @@ yarn-error.log*
 next-env.d.ts
 .env*.local
 
+# copied from node_modules by scripts/labs/copy-vision.mjs
+/public/golf/labs/vendor/

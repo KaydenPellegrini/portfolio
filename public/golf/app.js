@@ -144,6 +144,7 @@ function home() {
     ${tile('history', 'Scorecards', 'Rounds &amp; history')}
     ${tile('account', 'Account', profile.active() ? 'Private profile' : 'Sign in or sign up')}
   </div>
+  <a class="item row" href="/golf/labs"><span>Swing Labs<small>Experimental swing video analysis</small></span></a>
   <h2 id="history" tabindex="-1">Scorecards</h2>${db.rounds.map((r, i) => item('open:' + i, r.venue, [r.date, games[r.game], r.done ? 'Finished' : 'Hole ' + (r.i + 1)].join(' · '))).join('') || '<small>Your first round will appear here.</small>'}`);
 }
 function kmBetween(lat, lon, [y, x]) {

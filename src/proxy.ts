@@ -43,7 +43,11 @@ export async function proxy(request: NextRequest) {
   // back to 'unsafe-inline'.
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
   requestHeaders.set('x-nonce', nonce)
-  const scriptSrc = `'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`
+  // Fairway Labs runs a camera, a WebAssembly pose model in a worker and local video.
+  // It has no inline scripts, so it takes same-origin files only and needs no nonce.
+  // connect-src stays 'self', which also stops the pose library reporting usage to Google.
+  const labs = path === '/golf/labs' || path.startsWith('/golf/labs/')
+  const scriptSrc = labs ? `'self' 'wasm-unsafe-eval'` : `'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`
 
   // style-src stays 'unsafe-inline' everywhere: the app renders React inline
   // `style={{...}}` attributes (chart bars, animation timings), and CSP has no
@@ -55,7 +59,7 @@ export async function proxy(request: NextRequest) {
     `img-src 'self' blob: data:`,
     `font-src 'self' data:`,
     `connect-src 'self'`,
-    `media-src 'self'`,
+    `media-src 'self'${labs ? ' blob:' : ''}`,
     `worker-src 'self' blob:`,
     `object-src 'none'`,
     `base-uri 'self'`,
@@ -74,7 +78,7 @@ export async function proxy(request: NextRequest) {
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   response.headers.set(
     'Permissions-Policy',
-    `geolocation=(${request.nextUrl.pathname === '/golf' ? 'self' : ''}), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()`,
+    `geolocation=(${request.nextUrl.pathname === '/golf' ? 'self' : ''}), camera=(${labs ? 'self' : ''}), microphone=(), payment=(), usb=(), interest-cohort=()`,
   )
   response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload')
 
