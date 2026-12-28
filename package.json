@@ -3,13 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/labs/copy-vision.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/labs/copy-vision.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:labs": "node --no-warnings --test scripts/labs/maths.test.mjs scripts/labs/mp4.test.mjs",
+    "check:labs": "tsc -p scripts/labs/tsconfig.json",
     "cv": "node scripts/generate-cv.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.5.0",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "@react-three/postprocessing": "^3.0.4",

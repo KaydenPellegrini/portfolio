@@ -34,7 +34,11 @@ const nextConfig: NextConfig = {
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
     ]
+    // Versioned file names, so these large files are downloaded once per version.
+    const forever = [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }]
     return [
+      { source: '/golf/labs/vendor/:path*', headers: forever },
+      { source: '/golf/labs/models/:path*', headers: forever },
       { source: '/fire-control', headers: securityHeaders },
       { source: '/fire-control/:path*', headers: securityHeaders },
     ]
