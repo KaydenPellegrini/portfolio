@@ -630,6 +630,7 @@ function card() {
       `<h1>Scorecard</h1><p>${esc(round.venue)} · ${esc(round.date)} · ${games[round.game]}</p>
  <section class="panel">${names.map((n, j) => `<div class="row line">${esc(n)} <b>${total(j)} strokes</b></div>`).join('')}</section>
  ${round.done ? '<p>Round complete</p>' : missing < 0 ? btn('finish', 'Finish round', 'primary') : btn('continue:' + resume, 'Continue at hole ' + (resume + 1), 'primary')}
+ ${missing < 0 ? btn('cardImage', 'Save or share scorecard', round.done ? 'primary' : 'wide') : ''}
  <small>Tap a hole to edit · scores in player order</small>
  ${holes.map((h, i) => btn('hole:' + i, `<span>Hole ${i + 1} · Par ${h.par}</span><span>${h.s.map((v) => v ?? '-').join(' / ')}</span>`, 'item row')).join('')}`,
   );
@@ -765,6 +766,8 @@ document.addEventListener('click', async (e) => {
     case 'open':
       round = db.rounds[n];
       return round.done ? card() : play();
+    case 'cardImage':
+      return window.fairwayCardImage(round, games[round.game]);
     case 'card':
       return card();
     case 'continue':

@@ -40,6 +40,7 @@ export function GET(request: Request) {
 <script nonce="${nonce}" src="/golf/profile.js"></script>
 <script nonce="${nonce}" src="/golf/outing.js"></script>
 <script nonce="${nonce}" src="/golf/planner.js"></script>
+<script nonce="${nonce}" src="/golf/card-image.js"></script>
 <script nonce="${nonce}" src="/golf/app.js"></script>
 </html>
 `, {

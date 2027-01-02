@@ -744,3 +744,62 @@ body[data-screen='home'] main {
 #seatList select, .allocation select, input[type='date'] {
   min-width: 0;
 }
+
+/* The image always fits between the controls, including on short phones. */
+.card-image[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 500px);
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+  border: none;
+  border-radius: 0;
+  gap: 8px;
+}
+.card-image::backdrop {
+  background: var(--base);
+}
+.card-image > .row, .card-image select, .card-image .primary {
+  margin: 0;
+  padding-block: 0;
+}
+.card-image .row button {
+  flex-shrink: 0;
+}
+.card-image .preview {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.card-image small {
+  text-align: center;
+}
+.card-image small:empty, .card-image.clean > :not(.preview) {
+  display: none;
+}
+.card-image.clean {
+  padding-inline: 0;
+}
+.card-image .actions {
+  display: flex;
+  gap: 10px;
+}
+.card-image .actions > * {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  min-height: 48px;
+  font-weight: 600;
+  text-decoration: none;
+}
